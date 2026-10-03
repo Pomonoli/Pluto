@@ -1,0 +1,79 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/PageHero.astro';
+import { company, deployment, group } from '../../config/site';
+import '../../styles/page.css';
+
+const canSend = deployment.formEndpoint !== '';
+---
+
+<BaseLayout
+  title="Privacy"
+  description="Hoe de website van S-Link met uw gegevens omgaat: geen tracking, geen analytics en alleen de gegevens die u zelf invult voor uw aanvraag."
+>
+  <PageHero label="Privacy" title="Privacy" intro="Hoe deze website met uw gegevens omgaat." />
+
+  <section class="section">
+    <div class="container prose privacy">
+      <h2>Welke gegevens</h2>
+      <p>
+        Via het offerte- en contactformulier vragen we uw naam, e-mailadres, de gevraagde dienst, de gemeente van het
+        project en een korte projectomschrijving. Organisatie, telefoonnummer en gewenste planning zijn optioneel. We
+        vragen geen volledig adres en geen bijlagen.
+      </p>
+
+      <h2>Waarvoor</h2>
+      <p>
+        We gebruiken deze gegevens uitsluitend om uw aanvraag te beantwoorden, een voorstel te maken en uw project met u
+        op te volgen. We gebruiken ze niet voor marketing en vragen daarvoor ook geen toestemming.
+      </p>
+
+      <h2>Hoe uw aanvraag ons bereikt</h2>
+      {
+        canSend ? (
+          <p>
+            Wanneer u het formulier verstuurt, worden uw gegevens doorgegeven via de verzendservice van deze website en
+            bezorgd aan de verantwoordelijke voor de opvolging van aanvragen.
+          </p>
+        ) : (
+          <p>
+            Het formulier verstuurt momenteel zelf geen gegevens. Kiest u ‘Open aanvraag in e-mail’, dan opent uw eigen
+            e-mailprogramma een bericht aan het groepscontact van {group.name} ({group.email}). Uw gegevens worden pas
+            verstuurd wanneer u die e-mail zelf verzendt.
+          </p>
+        )
+      }
+
+      <h2>Cookies, analytics en tracking</h2>
+      <p>
+        Deze website gebruikt geen analytics, geen trackingcookies en geen advertentiediensten. Lettertypen en
+        afbeeldingen worden vanaf deze website zelf geladen, niet via externe diensten.
+      </p>
+
+      <h2>Uw rechten en contact</h2>
+      <p>
+        U kunt vragen welke gegevens we van u hebben, ze laten verbeteren of laten verwijderen. Neem daarvoor contact op
+        via <a href={`mailto:${group.email}`}>{group.email}</a>.
+      </p>
+      {
+        !company.legalEntity && (
+          <p class="muted">
+            De volledige gegevens van de verwerkingsverantwoordelijke en de bewaartermijn van aanvragen worden op deze
+            pagina vermeld zodra de website officieel in gebruik wordt genomen.
+          </p>
+        )
+      }
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .privacy h2 {
+    font-size: 1.5rem;
+    margin-top: var(--space-7);
+  }
+
+  .privacy h2:first-child {
+    margin-top: 0;
+  }
+</style>

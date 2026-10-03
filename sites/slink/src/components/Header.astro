@@ -1,0 +1,249 @@
+---
+import Wordmark from './Wordmark.astro';
+import { navigation } from '../config/site';
+
+const current = Astro.url.pathname;
+const isCurrent = (href: string) => current === href || current.startsWith(href);
+---
+
+<header class="site-header">
+  <div class="container site-header__inner">
+    <Wordmark />
+
+    <button
+      type="button"
+      class="menu-toggle"
+      aria-expanded="false"
+      aria-controls="site-nav"
+      data-menu-toggle
+    >
+      <span class="menu-toggle__bars" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span class="menu-toggle__text" data-menu-label>Menu</span>
+    </button>
+
+    <nav class="site-nav" id="site-nav" aria-label="Hoofdnavigatie" data-menu>
+      <ul class="site-nav__list">
+        {
+          navigation.map((item) => (
+            <li>
+              <a href={item.href} class="site-nav__link" aria-current={isCurrent(item.href) ? 'page' : undefined}>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+        <li class="site-nav__cta">
+          <a href="/offerte/" class="btn btn--primary" aria-current={isCurrent('/offerte/') ? 'page' : undefined}>
+            Offerte aanvragen
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+  const menu = document.querySelector<HTMLElement>('[data-menu]');
+  const label = document.querySelector<HTMLElement>('[data-menu-label]');
+  const desktop = window.matchMedia('(min-width: 1024px)');
+
+  if (toggle && menu && label) {
+    const setOpen = (open: boolean, returnFocus = false) => {
+      toggle.setAttribute('aria-expanded', String(open));
+      label.textContent = open ? 'Sluiten' : 'Menu';
+      menu.classList.toggle('is-open', open);
+      if (!open && returnFocus) toggle.focus();
+    };
+
+    toggle.addEventListener('click', () => {
+      const open = toggle.getAttribute('aria-expanded') !== 'true';
+      setOpen(open);
+      if (open) menu.querySelector<HTMLAnchorElement>('a')?.focus();
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+        setOpen(false, true);
+      }
+    });
+
+    // Sluit het menu als de focus het menu en de knop verlaat.
+    menu.addEventListener('focusout', (event) => {
+      const next = event.relatedTarget as Node | null;
+      if (!desktop.matches && next && !menu.contains(next) && next !== toggle) setOpen(false);
+    });
+
+    // Ankerlinks binnen dezelfde pagina: menu sluiten na keuze.
+    menu.addEventListener('click', (event) => {
+      if ((event.target as HTMLElement).closest('a')) setOpen(false);
+    });
+
+    desktop.addEventListener('change', () => setOpen(false));
+  }
+</script>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--color-paper);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .site-header__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-5);
+    min-height: var(--header-h);
+  }
+
+  .menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 44px;
+    min-width: 44px;
+    padding: var(--space-2) var(--space-4);
+    border: 2px solid var(--color-ink);
+    border-radius: var(--radius-button);
+    background: transparent;
+    color: var(--color-ink);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .menu-toggle__bars {
+    display: grid;
+    gap: 4px;
+    width: 18px;
+  }
+
+  .menu-toggle__bars span {
+    display: block;
+    height: 2px;
+    background: currentColor;
+    transition: transform var(--transition), opacity var(--transition);
+  }
+
+  .menu-toggle[aria-expanded='true'] .menu-toggle__bars span:nth-child(1) {
+    transform: translateY(6px) rotate(45deg);
+  }
+  .menu-toggle[aria-expanded='true'] .menu-toggle__bars span:nth-child(2) {
+    opacity: 0;
+  }
+  .menu-toggle[aria-expanded='true'] .menu-toggle__bars span:nth-child(3) {
+    transform: translateY(-6px) rotate(-45deg);
+  }
+
+  .site-nav {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: var(--color-paper);
+    border-bottom: 1px solid var(--color-border);
+    max-height: calc(100dvh - var(--header-h));
+    overflow-y: auto;
+  }
+
+  .site-nav.is-open {
+    display: block;
+  }
+
+  .site-nav__list {
+    list-style: none;
+    margin: 0;
+    padding: var(--space-3) var(--gutter) var(--space-6);
+    display: grid;
+    gap: 0;
+  }
+
+  .site-nav__link {
+    display: flex;
+    align-items: center;
+    min-height: 56px;
+    border-bottom: 1px solid var(--color-border);
+    color: var(--color-ink);
+    font-weight: 600;
+    font-size: 1.125rem;
+    text-decoration: none;
+  }
+
+  .site-nav__link:hover,
+  .site-nav__link[aria-current='page'] {
+    color: var(--color-teal-dark);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.35em;
+  }
+
+  .site-nav__cta {
+    margin-top: var(--space-5);
+  }
+
+  .site-nav__cta .btn {
+    width: 100%;
+  }
+
+  /* Zonder JavaScript blijft de navigatie gewoon zichtbaar. */
+  :global(html:not(.js)) .menu-toggle {
+    display: none;
+  }
+
+  :global(html:not(.js)) .site-header__inner {
+    flex-wrap: wrap;
+  }
+
+  :global(html:not(.js)) .site-nav {
+    display: block;
+    position: static;
+    border: 0;
+    flex-basis: 100%;
+  }
+
+  @media (min-width: 1024px) {
+    .menu-toggle {
+      display: none;
+    }
+
+    :global(html:not(.js)) .site-header__inner {
+      flex-wrap: nowrap;
+    }
+
+    .site-nav,
+    .site-nav.is-open {
+      display: block;
+      position: static;
+      border: 0;
+      background: transparent;
+      max-height: none;
+      overflow: visible;
+    }
+
+    .site-nav__list {
+      display: flex;
+      align-items: center;
+      gap: var(--space-5);
+      padding: 0;
+    }
+
+    .site-nav__link {
+      min-height: 44px;
+      border: 0;
+      font-size: 0.9375rem;
+    }
+
+    .site-nav__cta {
+      margin: 0 0 0 var(--space-2);
+    }
+
+    .site-nav__cta .btn {
+      width: auto;
+    }
+  }
+</style>

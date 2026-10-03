@@ -1,0 +1,109 @@
+/* Gedeelde opmaak voor dienstpagina's */
+
+.service {
+  display: grid;
+  gap: var(--space-7);
+}
+
+.service__head {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 760px;
+}
+
+.split {
+  display: grid;
+  gap: var(--space-6);
+}
+
+@media (min-width: 1024px) {
+  .split {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-7);
+  }
+}
+
+.panel {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  padding: var(--space-6);
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-top: 2px solid var(--color-teal);
+  border-radius: var(--radius-card);
+}
+
+.section--white .panel {
+  background: var(--color-paper);
+}
+
+.panel h3,
+.panel h4 {
+  font-size: 1.25rem;
+}
+
+.check-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.check-list li {
+  position: relative;
+  padding-left: var(--space-6);
+}
+
+.check-list li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.8em;
+  width: 16px;
+  height: 2px;
+  background: var(--color-teal);
+}
+
+.callout {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-6);
+  border-left: 4px solid var(--color-ink);
+  background: var(--color-teal-light);
+  border-radius: 0 var(--radius-card) var(--radius-card) 0;
+  max-width: 760px;
+}
+
+.callout strong {
+  font-weight: 700;
+}
+
+.subhead {
+  font-size: 1.5rem;
+  margin-bottom: var(--space-5);
+}
+
+.footnote {
+  font-size: 0.9375rem;
+  color: var(--color-muted);
+  max-width: 70ch;
+}
+
+.sources {
+  font-size: 0.9375rem;
+  color: var(--color-muted);
+}
+
+.sources ul {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
+}
+
+.subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}

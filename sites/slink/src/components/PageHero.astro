@@ -1,0 +1,53 @@
+---
+interface Props {
+  label: string;
+  title: string;
+  intro?: string;
+}
+const { label, title, intro } = Astro.props;
+---
+
+<section class="page-hero section--white">
+  <div class="container page-hero__inner">
+    <p class="label">{label}</p>
+    <h1>{title}</h1>
+    {intro && <p class="lead">{intro}</p>}
+    <slot />
+  </div>
+  <svg class="page-hero__line" viewBox="0 0 1200 24" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <line x1="0" y1="12" x2="1200" y2="12" stroke="var(--color-teal)" stroke-width="2"></line>
+    <circle cx="1080" cy="12" r="5" fill="var(--color-teal)"></circle>
+  </svg>
+</section>
+
+<style>
+  .page-hero {
+    padding-block: var(--space-8) 0;
+  }
+
+  .page-hero__inner {
+    display: grid;
+    gap: var(--space-5);
+    padding-bottom: var(--space-7);
+  }
+
+  .page-hero h1 {
+    max-width: 18ch;
+  }
+
+  .page-hero__line {
+    width: 100%;
+    height: 24px;
+    margin-bottom: -12px;
+    position: relative;
+  }
+
+  @media (min-width: 1024px) {
+    .page-hero {
+      padding-top: var(--space-9);
+    }
+    .page-hero__inner {
+      padding-bottom: var(--space-8);
+    }
+  }
+</style>

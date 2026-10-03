@@ -1,0 +1,13 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+---
+
+<BaseLayout title="Pagina niet gevonden" description="Deze pagina bestaat niet (meer).">
+  <PageHero label="404" title="Deze pagina vonden we niet." intro="Mogelijk is de link verouderd. Kies hieronder waar u verder wilt.">
+    <div class="btn-row">
+      <a href="/" class="btn btn--primary">Naar de homepage</a>
+      <a href="/contact/" class="btn btn--secondary">Contact</a>
+    </div>
+  </PageHero>
+</BaseLayout>

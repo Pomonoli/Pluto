@@ -1,0 +1,324 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import HeroVisual from '../components/HeroVisual.astro';
+import Icon from '../components/Icon.astro';
+import ProcessSteps from '../components/ProcessSteps.astro';
+import CtaSection from '../components/CtaSection.astro';
+import { expertise, situations, homeSteps } from '../data/content';
+---
+
+<BaseLayout
+  title="S-Link — Asbestinventarisatie en sloopopvolging | Part of AB-Solid"
+  description="S-Link brengt uw gebouw en materialen in kaart: asbestinventarisatie, asbestattest, sloopopvolgingsplan en sloopbeheer. Part of AB-Solid."
+  bareTitle
+>
+  <!-- 1. Hero -->
+  <section class="hero section--white">
+    <div class="container hero__grid">
+      <div class="hero__text">
+        <p class="label">S-Link · part of AB-Solid</p>
+        <h1 class="hero__title">Asbest &amp; sloop. Correct in kaart.</h1>
+        <p class="lead">
+          Van asbestinventarisatie tot sloopopvolging. S-Link brengt uw gebouw en materialen in kaart en begeleidt uw
+          project van onderzoek tot rapportering en opvolging.
+        </p>
+        <div class="btn-row">
+          <a href="/offerte/" class="btn btn--primary">Offerte aanvragen</a>
+          <a href="#expertise" class="btn btn--secondary">Ontdek onze expertise</a>
+        </div>
+      </div>
+      <HeroVisual />
+    </div>
+  </section>
+
+  <!-- 2. Onze expertise -->
+  <section class="section section--line" id="expertise" aria-labelledby="expertise-title">
+    <div class="container">
+      <div class="section-head">
+        <p class="label">Onze expertise</p>
+        <h2 id="expertise-title">Twee specialisaties, één aanspreekpunt.</h2>
+      </div>
+      <div class="expertise">
+        {
+          expertise.map((item) => (
+            <article class="expertise__card">
+              <p class="expertise__meta">
+                <span class="expertise__number">{item.number}</span>
+                <span class="expertise__label">{item.label}</span>
+              </p>
+              <h3>{item.services.join(' · ')}</h3>
+              <p class="muted">{item.text}</p>
+              <a href={item.href} class="arrow-link">
+                {item.linkLabel} <span class="arrow" aria-hidden="true">→</span>
+              </a>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Wat gaat u doen? -->
+  <section class="section section--white" aria-labelledby="situatie-title">
+    <div class="container">
+      <div class="section-head">
+        <p class="label">Wat gaat u doen?</p>
+        <h2 id="situatie-title">Begin bij uw situatie.</h2>
+        <p class="lead">U kent uw project. Wij helpen u bepalen welk onderzoek en welke documenten daarbij horen.</p>
+      </div>
+      <ul class="situations">
+        {
+          situations.map((s) => (
+            <li>
+              <a href={s.href} class="situation">
+                <Icon name={s.icon} />
+                <span class="situation__action">{s.action}</span>
+                <span class="situation__direction">
+                  <span class="visually-hidden">Richting: </span>
+                  {s.direction}
+                  <span class="arrow" aria-hidden="true"> →</span>
+                </span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="situations__note muted">
+        Dit is een startpunt voor advies, geen bindende verplichtingscheck. Niet elke sloop vereist een
+        sloopopvolgingsplan en een standaard asbestattest volstaat niet automatisch voor werken. We bekijken uw project
+        graag samen.
+      </p>
+    </div>
+  </section>
+
+  <!-- 4. Van onderzoek naar resultaat -->
+  <section class="section" aria-labelledby="werkwijze-title">
+    <div class="container">
+      <div class="section-head">
+        <p class="label">Werkwijze</p>
+        <h2 id="werkwijze-title">Van onderzoek naar resultaat.</h2>
+        <p class="lead">Een duidelijke opdracht, inzicht in de materialen en rapporten waarmee u verder kunt.</p>
+      </div>
+      <ProcessSteps steps={homeSteps} />
+    </div>
+  </section>
+
+  <!-- 5. Over S-Link -->
+  <section class="section section--tint" aria-labelledby="over-title">
+    <div class="container about">
+      <div>
+        <p class="label">Over S-Link</p>
+        <h2 id="over-title">De schakel tussen terrein en dossier.</h2>
+      </div>
+      <div class="prose">
+        <p class="lead">
+          S-Link specialiseert zich in asbestinventarisatie en sloopopvolging. Als onderdeel van AB-Solid combineren we
+          terreinonderzoek met heldere rapportering en projectbegeleiding.
+        </p>
+        <a href="/over-s-link/" class="arrow-link">Over S-Link <span class="arrow" aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Afsluitende CTA -->
+  <CtaSection />
+</BaseLayout>
+
+<style>
+  .hero {
+    padding-block: var(--space-7) var(--space-8);
+  }
+
+  .hero__grid {
+    display: grid;
+    gap: var(--space-7);
+    align-items: center;
+  }
+
+  .hero__text {
+    display: grid;
+    gap: var(--space-5);
+    justify-items: start;
+  }
+
+  .hero__title {
+    font-size: clamp(2.5rem, 5.5vw, 5rem);
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+    text-transform: uppercase;
+    max-width: 11ch;
+  }
+
+  .hero .btn-row {
+    margin-top: var(--space-2);
+  }
+
+  @media (min-width: 1024px) {
+    .hero {
+      padding-block: var(--space-9);
+    }
+    .hero__grid {
+      grid-template-columns: 48fr 52fr;
+      gap: var(--space-7);
+    }
+  }
+
+  /* Expertise */
+  .expertise {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  @media (min-width: 768px) {
+    .expertise {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .expertise__card {
+    display: grid;
+    gap: var(--space-4);
+    align-content: start;
+    padding: var(--space-6);
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-top: 2px solid var(--color-teal);
+    border-radius: var(--radius-card);
+    transition: background-color var(--transition);
+  }
+
+  .expertise__card:hover {
+    background: var(--color-teal-light);
+  }
+
+  @media (min-width: 1024px) {
+    .expertise__card {
+      padding: var(--space-7);
+    }
+  }
+
+  .expertise__meta {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-4);
+  }
+
+  .expertise__number {
+    font-size: 2.5rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+
+  .expertise__label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-teal-dark);
+  }
+
+  .expertise__card .arrow-link {
+    justify-self: start;
+    margin-top: var(--space-2);
+  }
+
+  /* Situatiekeuze */
+  .situations {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  @media (min-width: 640px) {
+    .situations {
+      grid-template-columns: 1fr 1fr;
+    }
+    .situation {
+      min-height: 180px;
+      gap: var(--space-4);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .situations {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+
+  .situations li {
+    display: flex;
+  }
+
+  .situation {
+    flex: 1;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: var(--space-3);
+    padding: var(--space-5);
+    border: 1px solid var(--color-control-border);
+    border-radius: var(--radius-card);
+    background: var(--color-paper);
+    color: var(--color-ink);
+    text-decoration: none;
+    transition:
+      background-color var(--transition),
+      border-color var(--transition);
+  }
+
+  .situation :global(.icon) {
+    color: var(--color-teal-dark);
+  }
+
+  .situation:hover {
+    background: var(--color-teal-light);
+    border-color: var(--color-teal-dark);
+  }
+
+  .situation__action {
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+  }
+
+  .situation__direction {
+    font-weight: 600;
+    color: var(--color-teal-dark);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+  }
+
+  .situations__note {
+    margin-top: var(--space-6);
+    max-width: 70ch;
+    font-size: 0.9375rem;
+  }
+
+  /* Over */
+  .about {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  .about .prose {
+    display: grid;
+    gap: var(--space-4);
+    justify-items: start;
+  }
+
+  .about .lead {
+    color: var(--color-ink);
+  }
+
+  @media (min-width: 1024px) {
+    .about {
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-7);
+      align-items: end;
+    }
+  }
+</style>

@@ -1,0 +1,55 @@
+---
+interface Props {
+  title?: string;
+  text?: string;
+  href?: string;
+  label?: string;
+}
+const {
+  title = 'Een project op de planning?',
+  text = 'Vertel ons wat u wilt doen. We bekijken welk onderzoek en welke opvolging nodig zijn.',
+  href = '/offerte/',
+  label = 'Offerte aanvragen',
+} = Astro.props;
+---
+
+<section class="cta dark" aria-labelledby="cta-title">
+  <div class="container cta__inner">
+    <div class="cta__text">
+      <h2 id="cta-title">{title}</h2>
+      <p class="lead">{text}</p>
+    </div>
+    <a href={href} class="btn btn--primary">{label}</a>
+  </div>
+</section>
+
+<style>
+  .cta {
+    padding-block: var(--section-y);
+    border-bottom: 1px solid #4a4f52;
+  }
+
+  .cta__inner {
+    display: grid;
+    gap: var(--space-6);
+    align-items: end;
+  }
+
+  .cta__text {
+    display: grid;
+    gap: var(--space-4);
+    max-width: 720px;
+    padding-left: var(--space-5);
+    border-left: 2px solid var(--color-teal);
+  }
+
+  .cta .btn {
+    justify-self: start;
+  }
+
+  @media (min-width: 1024px) {
+    .cta__inner {
+      grid-template-columns: 1fr auto;
+    }
+  }
+</style>

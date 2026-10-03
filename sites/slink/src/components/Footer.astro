@@ -1,0 +1,112 @@
+---
+import Wordmark from './Wordmark.astro';
+import { group } from '../config/site';
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer dark">
+  <div class="container site-footer__grid">
+    <div class="site-footer__brand">
+      <Wordmark inverse />
+      <p class="muted">Asbestinventarisatie en sloopopvolging.</p>
+    </div>
+
+    <nav aria-label="Expertise">
+      <h2 class="site-footer__title">Expertise</h2>
+      <ul>
+        <li><a href="/asbest/">Asbest</a></li>
+        <li><a href="/asbest/#inventarisatie">Asbestinventarisatie</a></li>
+        <li><a href="/asbest/#asbestattest">Asbestattest</a></li>
+        <li><a href="/sloopopvolging/">Sloopopvolging</a></li>
+        <li><a href="/sloopopvolging/#sloopopvolgingsplan">Sloopopvolgingsplan</a></li>
+        <li><a href="/sloopopvolging/#sloopbeheer">Sloopbeheertraject</a></li>
+      </ul>
+    </nav>
+
+    <div>
+      <h2 class="site-footer__title">Contact via {group.name}</h2>
+      <ul>
+        <li><a href={`mailto:${group.email}`}>{group.email}</a></li>
+        <li><a href={group.phoneHref}>{group.phone}</a></li>
+        <li class="muted">{group.address.join(', ')}</li>
+        <li><a href="/contact/">Project bespreken</a></li>
+      </ul>
+    </div>
+
+    <div>
+      <h2 class="site-footer__title">Part of {group.name}</h2>
+      <ul>
+        <li><a href={group.url} rel="noopener">Naar ab-solid.eu<span class="visually-hidden"> (externe website)</span></a></li>
+        <li><a href="/over-s-link/">Over S-Link</a></li>
+        <li><a href="/privacy/">Privacy</a></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="container site-footer__bottom">
+    <p class="muted">© {year} S-Link · part of {group.name}</p>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    padding-block: var(--space-8) var(--space-6);
+  }
+
+  .site-footer__grid {
+    display: grid;
+    gap: var(--space-7) var(--space-6);
+  }
+
+  .site-footer__brand {
+    display: grid;
+    gap: var(--space-4);
+    align-content: start;
+  }
+
+  .site-footer__title {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-teal);
+    margin-bottom: var(--space-3);
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  li a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+  }
+
+  li.muted {
+    padding-block: var(--space-2);
+  }
+
+  .site-footer__bottom {
+    margin-top: var(--space-7);
+    padding-top: var(--space-5);
+    border-top: 1px solid #4a4f52;
+    font-size: 0.875rem;
+  }
+
+  @media (min-width: 640px) {
+    .site-footer__grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .site-footer__grid {
+      grid-template-columns: 1.3fr 1fr 1.2fr 1fr;
+    }
+  }
+</style>

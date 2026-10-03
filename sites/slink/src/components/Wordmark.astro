@@ -1,0 +1,61 @@
+---
+// Typografisch woordmerk tot het officiële S-Link-logo beschikbaar is.
+interface Props {
+  inverse?: boolean;
+}
+const { inverse = false } = Astro.props;
+---
+
+<a href="/" class:list={['wordmark', { 'wordmark--inverse': inverse }]} aria-label="S-Link, part of AB-Solid — naar de homepage">
+  <span class="wordmark__name" aria-hidden="true">S<span class="wordmark__dash">-</span>Link</span>
+  <span class="wordmark__group" aria-hidden="true">Part of AB-Solid</span>
+</a>
+
+<style>
+  .wordmark {
+    display: inline-grid;
+    gap: 2px;
+    min-height: 44px;
+    align-content: center;
+    color: var(--color-ink);
+    text-decoration: none;
+  }
+
+  .wordmark__name {
+    font-size: 1.625rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+
+  .wordmark__dash {
+    color: var(--color-teal-dark);
+  }
+
+  .wordmark__group {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    line-height: 1.2;
+  }
+
+  .wordmark--inverse {
+    color: var(--color-white);
+  }
+
+  .wordmark--inverse .wordmark__dash {
+    color: var(--color-teal);
+  }
+
+  .wordmark--inverse .wordmark__group {
+    color: #c9cfd1;
+  }
+
+  @media (min-width: 1024px) {
+    .wordmark__name {
+      font-size: 1.875rem;
+    }
+  }
+</style>

@@ -1,0 +1,108 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/PageHero.astro';
+import QuoteForm from '../../components/QuoteForm.astro';
+import { group } from '../../config/site';
+import '../../styles/page.css';
+---
+
+<BaseLayout
+  title="Contact"
+  description="Bespreek uw project met S-Link: asbestinventarisatie, asbestattest of sloopopvolging. Contact via AB-Solid."
+>
+  <PageHero
+    label="Contact"
+    title="Uw project bespreken."
+    intro="Hebt u een vraag over asbestonderzoek of sloopopvolging? Beschrijf kort uw situatie, dan bekijken we samen wat nodig is."
+  />
+
+  <section class="section">
+    <div class="container contact-layout">
+      <div class="form-card">
+        <h2 class="block-title">Stuur ons uw vraag</h2>
+        <QuoteForm title="Contactformulier" />
+      </div>
+
+      <aside class="contact-aside" aria-labelledby="contact-group-title">
+        <div class="panel">
+          <h2 id="contact-group-title" class="block-title">Contact via {group.name}</h2>
+          <p class="muted">S-Link maakt deel uit van {group.name}. U kunt ons bereiken via het groepscontact.</p>
+          <dl class="contact-list">
+            <div>
+              <dt>E-mail</dt>
+              <dd><a href={`mailto:${group.email}`}>{group.email}</a></dd>
+            </div>
+            <div>
+              <dt>Telefoon</dt>
+              <dd><a href={group.phoneHref}>{group.phone}</a></dd>
+            </div>
+            <div>
+              <dt>Adres {group.name}</dt>
+              <dd>
+                {group.address[0]}<br />
+                {group.address[1]}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </aside>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .contact-layout {
+    display: grid;
+    gap: var(--space-7);
+  }
+
+  .form-card {
+    display: grid;
+    gap: var(--space-5);
+    padding: var(--space-5);
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+  }
+
+  @media (min-width: 640px) {
+    .form-card {
+      padding: var(--space-7);
+    }
+  }
+
+  .block-title {
+    font-size: 1.375rem;
+  }
+
+  .contact-list {
+    display: grid;
+    gap: var(--space-4);
+    margin: var(--space-3) 0 0;
+  }
+
+  .contact-list dt {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+
+  .contact-list dd {
+    margin: 0;
+    font-weight: 500;
+  }
+
+  .contact-list a {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+  }
+
+  @media (min-width: 1024px) {
+    .contact-layout {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    }
+  }
+</style>

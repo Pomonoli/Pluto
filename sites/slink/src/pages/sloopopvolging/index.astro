@@ -1,0 +1,107 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/PageHero.astro';
+import ProcessSteps from '../../components/ProcessSteps.astro';
+import Faq from '../../components/Faq.astro';
+import CtaSection from '../../components/CtaSection.astro';
+import { sloopFaq, sloopSteps, sources } from '../../data/content';
+import '../../styles/page.css';
+---
+
+<BaseLayout
+  title="Sloopopvolgingsplan en sloopbeheer"
+  description="S-Link maakt het sloopopvolgingsplan op en begeleidt het sloopbeheertraject: van materiaalinventarisatie tot selectieve sloop en traceerbare afvoer."
+>
+  <PageHero
+    label="Sloopopvolging"
+    title="Van inventarisatie naar traceerbare sloop."
+    intro="Een goed voorbereid sloopproject begint met inzicht in de materialen. S-Link maakt het sloopopvolgingsplan op en begeleidt de opvolging volgens de afgesproken opdracht."
+  >
+    <nav class="subnav" aria-label="Op deze pagina">
+      <a href="#sloopopvolgingsplan" class="btn btn--secondary">Sloopopvolgingsplan</a>
+      <a href="#sloopbeheer" class="btn btn--secondary">Sloopbeheertraject</a>
+    </nav>
+  </PageHero>
+
+  <!-- Sloopopvolgingsplan -->
+  <section class="section" id="sloopopvolgingsplan" aria-labelledby="sop-title">
+    <div class="container service">
+      <div class="service__head">
+        <p class="label">01 · Sloopopvolgingsplan</p>
+        <h2 id="sop-title">Sloopopvolgingsplan</h2>
+        <p class="lead">
+          We brengen de verwachte materiaal- en afvalstromen in kaart en geven aanbevelingen voor selectieve sloop. Het
+          plan ondersteunt de voorbereiding, prijsvraag en uitvoering van het project.
+        </p>
+      </div>
+
+      <div class="split">
+        <div class="panel">
+          <h3>Wat het plan in kaart brengt</h3>
+          <ul class="check-list">
+            <li>Asbestonderzoek van het gebouw of de constructie</li>
+            <li>Gevaarlijke afvalstoffen</li>
+            <li>Niet-gevaarlijke afvalstoffen</li>
+            <li>Hoeveelheden en situering van de materialen</li>
+            <li>Aanbevelingen voor selectieve sloop</li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3>Materiaalinzicht en circulariteit</h3>
+          <p class="muted">
+            Selectieve sloop en goed materiaalinzicht ondersteunen hergebruik en recyclage. Wat uiteindelijk hergebruikt
+            of gerecycleerd wordt, hangt af van de materialen, de uitvoering en de verwerkers.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sloopbeheertraject -->
+  <section class="section section--white" id="sloopbeheer" aria-labelledby="sloopbeheer-title">
+    <div class="container service">
+      <div class="service__head">
+        <p class="label">02 · Sloopbeheertraject</p>
+        <h2 id="sloopbeheer-title">Sloopbeheertraject</h2>
+        <p class="lead">
+          Een begrijpelijk overzicht van het traject, met de partij die voor elke stap verantwoordelijk is.
+        </p>
+      </div>
+
+      <ProcessSteps steps={sloopSteps} />
+
+      <p class="footnote">
+        De vereiste stappen en controles hangen af van het project en de toepasselijke procedure. Niet elk project
+        doorloopt exact dezelfde route.
+      </p>
+
+      <div>
+        <a href="/offerte/?dienst=sloopopvolging" class="btn btn--primary">Offerte voor sloopopvolging</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" aria-labelledby="faq-title">
+    <div class="container">
+      <div class="section-head">
+        <p class="label">Veelgestelde vragen</p>
+        <h2 id="faq-title">Vragen over sloopopvolging</h2>
+      </div>
+      <Faq items={sloopFaq} />
+      <div class="sources" style="margin-top: var(--space-6)">
+        <p>Meer informatie bij de bron:</p>
+        <ul>
+          <li><a href={sources.vlaanderenSop.href} rel="noopener">{sources.vlaanderenSop.label}</a></li>
+          <li><a href={sources.ovamSloop.href} rel="noopener">{sources.ovamSloop.label}</a></li>
+          <li><a href={sources.tracimat.href} rel="noopener">{sources.tracimat.label}</a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <CtaSection
+    title="Een sloopproject in voorbereiding?"
+    text="Vertel ons wat u plant. We bekijken welk onderzoek en welke opvolging nodig zijn."
+  />
+</BaseLayout>

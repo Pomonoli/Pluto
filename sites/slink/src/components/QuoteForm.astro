@@ -1,0 +1,446 @@
+---
+import { deployment, group } from '../config/site';
+import { serviceOptions } from '../data/content';
+
+interface Props {
+  /** Toegankelijke naam van het formulier. */
+  title?: string;
+}
+const { title = 'Aanvraagformulier' } = Astro.props;
+const endpoint = deployment.formEndpoint;
+const canSend = endpoint !== '';
+---
+
+<form
+  class="quote-form"
+  novalidate
+  method="post"
+  action={canSend ? endpoint : undefined}
+  aria-label={title}
+  data-quote-form
+  data-endpoint={endpoint}
+  data-group-email={group.email}
+>
+  {
+    !canSend && (
+      <div class="notice" id="form-notice">
+        <p class="notice__title">Dit formulier kan nog niet verzenden.</p>
+        <p>
+          De verzendkoppeling is nog niet ingesteld. U kunt uw aanvraag wel invullen en openen als e-mail aan het
+          groepscontact van {group.name} ({group.email}). Uw aanvraag is pas verstuurd wanneer u die e-mail zelf
+          verzendt.
+        </p>
+      </div>
+    )
+  }
+
+  <div class="error-summary" tabindex="-1" hidden data-error-summary>
+    <h2 class="error-summary__title">Controleer de volgende velden</h2>
+    <ul data-error-list></ul>
+  </div>
+
+  <p class="required-hint">Velden met <span aria-hidden="true">*</span><span class="visually-hidden">een sterretje</span> zijn verplicht.</p>
+
+  <div class="form-grid">
+    <div class="field">
+      <label for="f-naam">Naam <span class="req" aria-hidden="true">*</span></label>
+      <input id="f-naam" name="naam" type="text" autocomplete="name" required aria-describedby="f-naam-error" />
+      <p class="field__error" id="f-naam-error" hidden></p>
+    </div>
+
+    <div class="field">
+      <label for="f-email">E-mailadres <span class="req" aria-hidden="true">*</span></label>
+      <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="f-email-error" />
+      <p class="field__error" id="f-email-error" hidden></p>
+    </div>
+
+    <div class="field">
+      <label for="f-organisatie">Organisatie <span class="opt">(optioneel)</span></label>
+      <input id="f-organisatie" name="organisatie" type="text" autocomplete="organization" />
+    </div>
+
+    <div class="field">
+      <label for="f-telefoon">Telefoon <span class="opt">(optioneel)</span></label>
+      <input id="f-telefoon" name="telefoon" type="tel" autocomplete="tel" />
+    </div>
+
+    <div class="field">
+      <label for="f-dienst">Dienst <span class="req" aria-hidden="true">*</span></label>
+      <div class="select">
+        <select id="f-dienst" name="dienst" required aria-describedby="f-dienst-hint f-dienst-error">
+          <option value="">Kies een dienst</option>
+          {serviceOptions.map((option) => <option value={option.value}>{option.label}</option>)}
+        </select>
+      </div>
+      <p class="field__hint" id="f-dienst-hint">Twijfelt u? Kies ‘Ik weet het nog niet’.</p>
+      <p class="field__error" id="f-dienst-error" hidden></p>
+    </div>
+
+    <div class="field">
+      <label for="f-gemeente">Gemeente van het project <span class="req" aria-hidden="true">*</span></label>
+      <input id="f-gemeente" name="gemeente" type="text" autocomplete="address-level2" required aria-describedby="f-gemeente-hint f-gemeente-error" />
+      <p class="field__hint" id="f-gemeente-hint">Alleen de gemeente; een volledig adres is nu nog niet nodig.</p>
+      <p class="field__error" id="f-gemeente-error" hidden></p>
+    </div>
+
+    <div class="field field--full">
+      <label for="f-omschrijving">Korte omschrijving van uw project <span class="req" aria-hidden="true">*</span></label>
+      <textarea id="f-omschrijving" name="omschrijving" rows="5" required maxlength="2000" aria-describedby="f-omschrijving-hint f-omschrijving-error"></textarea>
+      <p class="field__hint" id="f-omschrijving-hint">Bijvoorbeeld het type gebouw, wat u plant en eventuele bestaande rapporten.</p>
+      <p class="field__error" id="f-omschrijving-error" hidden></p>
+    </div>
+
+    <div class="field">
+      <label for="f-planning">Gewenste planning <span class="opt">(optioneel)</span></label>
+      <input id="f-planning" name="planning" type="text" aria-describedby="f-planning-hint" />
+      <p class="field__hint" id="f-planning-hint">Bijvoorbeeld ‘start werken voorjaar’ of ‘verkoop gepland’.</p>
+    </div>
+
+    <!-- Spambeperking: onzichtbaar veld dat mensen leeg laten. -->
+    <div class="hp" aria-hidden="true">
+      <label for="f-website">Laat dit veld leeg</label>
+      <input id="f-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+    </div>
+  </div>
+
+  <p class="privacy-note">
+    We gebruiken uw gegevens alleen om uw aanvraag te beantwoorden. Lees meer in de <a href="/privacy/">privacyinformatie</a>.
+  </p>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn--primary" data-submit>
+      {canSend ? 'Aanvraag versturen' : 'Open aanvraag in e-mail'}
+    </button>
+  </div>
+
+  <div class="form-status" role="status" aria-live="polite" data-status></div>
+</form>
+
+<script>
+  type FieldName = 'naam' | 'email' | 'dienst' | 'gemeente' | 'omschrijving';
+
+  const messages: Record<FieldName, string> = {
+    naam: 'Vul uw naam in.',
+    email: 'Vul een geldig e-mailadres in, bijvoorbeeld naam@bedrijf.be.',
+    dienst: 'Kies een dienst. Twijfelt u, kies dan ‘Ik weet het nog niet’.',
+    gemeente: 'Vul de gemeente van het project in.',
+    omschrijving: 'Beschrijf kort uw project.',
+  };
+
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+  for (const form of document.querySelectorAll<HTMLFormElement>('[data-quote-form]')) {
+    const endpoint = form.dataset.endpoint ?? '';
+    const groupEmail = form.dataset.groupEmail ?? '';
+    const summary = form.querySelector<HTMLElement>('[data-error-summary]')!;
+    const errorList = form.querySelector<HTMLUListElement>('[data-error-list]')!;
+    const status = form.querySelector<HTMLElement>('[data-status]')!;
+    const submit = form.querySelector<HTMLButtonElement>('[data-submit]')!;
+    const select = form.elements.namedItem('dienst') as HTMLSelectElement;
+
+    // Dienst vooraf invullen vanuit ?dienst=…; de gebruiker kan dit aanpassen.
+    const requested = new URLSearchParams(window.location.search).get('dienst');
+    if (requested && [...select.options].some((o) => o.value === requested && o.value !== '')) {
+      select.value = requested;
+    }
+
+    const field = (name: FieldName) => form.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+
+    const validateField = (name: FieldName): string | null => {
+      const value = field(name).value.trim();
+      if (!value) return messages[name];
+      if (name === 'email' && !emailPattern.test(value)) return messages.email;
+      return null;
+    };
+
+    const showFieldError = (name: FieldName, message: string | null) => {
+      const input = field(name);
+      const error = form.querySelector<HTMLElement>(`#${input.id}-error`)!;
+      input.setAttribute('aria-invalid', message ? 'true' : 'false');
+      error.hidden = !message;
+      error.textContent = message ?? '';
+    };
+
+    const fields = Object.keys(messages) as FieldName[];
+
+    // Na een eerste fout: fouten bijwerken zodra de gebruiker het veld verlaat.
+    for (const name of fields) {
+      field(name).addEventListener('blur', () => {
+        if (field(name).getAttribute('aria-invalid') === 'true') showFieldError(name, validateField(name));
+      });
+    }
+
+    const validateAll = () => {
+      const errors = fields.map((name) => ({ name, message: validateField(name) })).filter((e) => e.message);
+      fields.forEach((name) => showFieldError(name, validateField(name)));
+      errorList.replaceChildren(
+        ...errors.map(({ name, message }) => {
+          const li = document.createElement('li');
+          const a = document.createElement('a');
+          a.href = `#${field(name).id}`;
+          a.textContent = message!;
+          a.addEventListener('click', (event) => {
+            event.preventDefault();
+            field(name).focus();
+          });
+          li.append(a);
+          return li;
+        }),
+      );
+      summary.hidden = errors.length === 0;
+      if (errors.length) summary.focus();
+      return errors.length === 0;
+    };
+
+    const setStatus = (text: string, kind: 'info' | 'success' | 'error') => {
+      status.dataset.kind = kind;
+      status.textContent = text;
+    };
+
+    const serviceLabel = () => select.options[select.selectedIndex]?.text ?? '';
+
+    const buildMailto = () => {
+      const data = new FormData(form);
+      const value = (key: string) => String(data.get(key) ?? '').trim() || '—';
+      const body = [
+        'Aanvraag via de S-Link-website',
+        '',
+        `Naam: ${value('naam')}`,
+        `E-mail: ${value('email')}`,
+        `Organisatie: ${value('organisatie')}`,
+        `Telefoon: ${value('telefoon')}`,
+        `Dienst: ${serviceLabel()}`,
+        `Gemeente project: ${value('gemeente')}`,
+        `Gewenste planning: ${value('planning')}`,
+        '',
+        'Projectomschrijving:',
+        value('omschrijving'),
+      ].join('\n');
+      const subject = `Aanvraag S-Link — ${serviceLabel()} — ${value('gemeente')}`;
+      return `mailto:${groupEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    };
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      status.textContent = '';
+      if (!validateAll()) return;
+
+      const honeypot = form.elements.namedItem('website') as HTMLInputElement;
+      if (honeypot.value) return;
+
+      if (!endpoint) {
+        window.location.href = buildMailto();
+        setStatus(
+          `Uw e-mailprogramma wordt geopend met een samenvatting voor ${groupEmail}. Uw aanvraag is nog niet verstuurd: verzend de e-mail zelf om ze door te geven.`,
+          'info',
+        );
+        return;
+      }
+
+      submit.disabled = true;
+      form.setAttribute('aria-busy', 'true');
+      setStatus('Uw aanvraag wordt verstuurd…', 'info');
+
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          body: new FormData(form),
+          headers: { Accept: 'application/json' },
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        form.reset();
+        setStatus('Bedankt. Uw aanvraag is goed ontvangen.', 'success');
+      } catch {
+        setStatus(
+          `Uw aanvraag kon niet worden verstuurd. Uw gegevens staan nog in het formulier: probeer het opnieuw of mail naar ${groupEmail}.`,
+          'error',
+        );
+      } finally {
+        submit.disabled = false;
+        form.removeAttribute('aria-busy');
+      }
+    });
+  }
+</script>
+
+<style>
+  .quote-form {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  .notice {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-5);
+    border-left: 4px solid var(--color-ink);
+    background: var(--color-teal-light);
+    border-radius: 0 var(--radius-card) var(--radius-card) 0;
+  }
+
+  .notice__title {
+    font-weight: 700;
+  }
+
+  .error-summary {
+    scroll-margin-top: calc(var(--header-h) + var(--space-4));
+    padding: var(--space-4) var(--space-5);
+    border: 2px solid var(--color-error);
+    border-radius: var(--radius-card);
+    background: var(--color-white);
+  }
+
+  .error-summary__title {
+    font-size: 1.125rem;
+    color: var(--color-error);
+    margin-bottom: var(--space-2);
+  }
+
+  .error-summary ul {
+    margin: 0;
+    padding-left: var(--space-5);
+  }
+
+  .error-summary a {
+    color: var(--color-error);
+  }
+
+  .required-hint {
+    font-size: 0.9375rem;
+    color: var(--color-muted);
+  }
+
+  .form-grid {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  @media (min-width: 768px) {
+    .form-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+    .field--full {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .field {
+    display: grid;
+    gap: var(--space-2);
+    align-content: start;
+  }
+
+  label {
+    font-weight: 600;
+  }
+
+  .req {
+    color: var(--color-error);
+  }
+
+  .opt {
+    font-weight: 400;
+    color: var(--color-muted);
+  }
+
+  input,
+  select,
+  textarea {
+    width: 100%;
+    min-height: 48px;
+    padding: var(--space-3) var(--space-4);
+    border: 1.5px solid var(--color-control-border);
+    border-radius: var(--radius-button);
+    background: var(--color-white);
+    color: var(--color-ink);
+    font: inherit;
+  }
+
+  textarea {
+    min-height: 140px;
+    resize: vertical;
+  }
+
+  input:hover,
+  select:hover,
+  textarea:hover {
+    border-color: var(--color-ink);
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 3px solid var(--color-teal-dark);
+    outline-offset: 1px;
+    border-color: var(--color-ink);
+  }
+
+  [aria-invalid='true'] {
+    border-color: var(--color-error);
+    border-width: 2px;
+  }
+
+  .select {
+    position: relative;
+  }
+
+  .select select {
+    appearance: none;
+    padding-right: var(--space-7);
+  }
+
+  .select::after {
+    content: '';
+    position: absolute;
+    right: var(--space-4);
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid var(--color-ink);
+    border-bottom: 2px solid var(--color-ink);
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
+  }
+
+  .field__hint {
+    font-size: 0.9375rem;
+    color: var(--color-muted);
+  }
+
+  .field__error {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--color-error);
+  }
+
+  .hp {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .privacy-note {
+    font-size: 0.9375rem;
+    color: var(--color-muted);
+  }
+
+  .form-status:empty {
+    display: none;
+  }
+
+  .form-status {
+    padding: var(--space-4) var(--space-5);
+    border-radius: var(--radius-card);
+    border-left: 4px solid var(--color-teal-dark);
+    background: var(--color-teal-light);
+    font-weight: 500;
+  }
+
+  .form-status[data-kind='error'] {
+    border-left-color: var(--color-error);
+    background: var(--color-white);
+    color: var(--color-error);
+  }
+</style>

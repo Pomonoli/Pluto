@@ -1,0 +1,104 @@
+---
+import type { FaqItem } from '../data/content';
+
+interface Props {
+  items: FaqItem[];
+}
+const { items } = Astro.props;
+---
+
+<div class="faq">
+  {
+    items.map((item) => (
+      <details class="faq__item">
+        <summary class="faq__question">
+          <span>{item.question}</span>
+          <span class="faq__marker" aria-hidden="true" />
+        </summary>
+        <div class="faq__answer">
+          <p>{item.answer}</p>
+          {item.source && (
+            <p class="faq__source">
+              Bron:{' '}
+              <a href={item.source.href} rel="noopener">
+                {item.source.label}
+                <span class="visually-hidden"> (externe website)</span>
+              </a>
+            </p>
+          )}
+        </div>
+      </details>
+    ))
+  }
+</div>
+
+<style>
+  .faq {
+    border-top: 1px solid var(--color-border);
+    max-width: 860px;
+  }
+
+  .faq__item {
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .faq__question {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-5);
+    min-height: 64px;
+    padding-block: var(--space-4);
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 1.0625rem;
+    list-style: none;
+  }
+
+  .faq__question::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq__question:hover span:first-child {
+    color: var(--color-teal-dark);
+  }
+
+  .faq__marker {
+    position: relative;
+    flex: none;
+    width: 20px;
+    height: 20px;
+  }
+
+  .faq__marker::before,
+  .faq__marker::after {
+    content: '';
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    top: 9px;
+    height: 2px;
+    background: var(--color-teal-dark);
+    transition: transform var(--transition);
+  }
+
+  .faq__marker::after {
+    transform: rotate(90deg);
+  }
+
+  .faq__item[open] .faq__marker::after {
+    transform: rotate(0deg);
+  }
+
+  .faq__answer {
+    display: grid;
+    gap: var(--space-3);
+    padding-bottom: var(--space-5);
+    max-width: 65ch;
+    color: var(--color-muted);
+  }
+
+  .faq__source {
+    font-size: 0.9375rem;
+  }
+</style>

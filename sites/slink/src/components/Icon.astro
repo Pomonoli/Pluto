@@ -1,0 +1,20 @@
+---
+import type { IconName } from '../data/content';
+
+// Eenvoudige lijniconen (2 px), decoratief: de tekst draagt de informatie.
+interface Props {
+  name: IconName;
+}
+const { name } = Astro.props;
+
+const paths: Record<IconName, string> = {
+  sale: 'M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5h4v5',
+  renovation: 'M4 20h16M6 20V9l6-4 6 4v11M9.5 12h5M9.5 15.5h5',
+  demolition: 'M3 20h18M5 20v-4h5v4M10 16v-4h5v4M14 20v-4h5v4M16.5 9.5l3-3M14 6l1.5-1.5M19 12l1.5-1.5',
+  employer: 'M4 8h16v11H4zM9 8V5.5h6V8M4 13h16M12 12v2',
+};
+---
+
+<svg class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  <path d={paths[name]}></path>
+</svg>

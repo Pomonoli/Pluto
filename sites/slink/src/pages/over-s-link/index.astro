@@ -1,0 +1,101 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/PageHero.astro';
+import CtaSection from '../../components/CtaSection.astro';
+import { group } from '../../config/site';
+import '../../styles/page.css';
+
+const principles = [
+  {
+    title: 'Zorgvuldig onderzoeken',
+    text: 'We stemmen het onderzoek af op het gebouw en op wat u ermee wilt doen, en leggen vast wat we zien en analyseren.',
+  },
+  {
+    title: 'Helder rapporteren',
+    text: 'Rapporten die u verder helpen: bevindingen gesitueerd in het gebouw, met advies in begrijpelijke taal.',
+  },
+  {
+    title: 'Praktisch begeleiden',
+    text: 'Waar uw opdracht dat vraagt, volgen we het project verder op, van sloopopvolgingsplan tot werf.',
+  },
+];
+---
+
+<BaseLayout
+  title="Over S-Link"
+  description="S-Link specialiseert zich in asbestinventarisatie en sloopopvolging en maakt deel uit van AB-Solid."
+>
+  <PageHero
+    label="Over S-Link"
+    title="De schakel tussen terrein en dossier."
+    intro="S-Link specialiseert zich in asbestinventarisatie en sloopopvolging. Als onderdeel van AB-Solid combineren we terreinonderzoek met heldere rapportering en projectbegeleiding."
+  />
+
+  <section class="section" aria-labelledby="principes-title">
+    <div class="container">
+      <div class="section-head">
+        <p class="label">Werkwijze</p>
+        <h2 id="principes-title">Drie principes</h2>
+      </div>
+      <ol class="principles">
+        {
+          principles.map((p, i) => (
+            <li class="panel">
+              <span class="principles__nr" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+              <h3>{p.title}</h3>
+              <p class="muted">{p.text}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="section section--white" aria-labelledby="groep-title">
+    <div class="container split">
+      <div>
+        <p class="label">Part of {group.name}</p>
+        <h2 id="groep-title" style="margin-top: var(--space-4)">Gespecialiseerd, binnen een groep.</h2>
+      </div>
+      <div class="prose">
+        <p class="lead">
+          S-Link is de gespecialiseerde ingang voor asbestinventarisatie en sloopopvolging binnen {group.name}. S-Link
+          is een studiebureau: we onderzoeken, rapporteren en begeleiden. Asbestverwijdering en sloopwerken zelf vallen
+          buiten onze opdracht.
+        </p>
+        <p>
+          <a href={group.url} class="arrow-link" rel="noopener">
+            Meer over {group.name}<span class="visually-hidden"> (externe website)</span>
+            <span class="arrow" aria-hidden="true">→</span>
+          </a>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <CtaSection />
+</BaseLayout>
+
+<style>
+  .principles {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  @media (min-width: 1024px) {
+    .principles {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .principles__nr {
+    font-size: 2.5rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    margin-bottom: var(--space-3);
+  }
+</style>

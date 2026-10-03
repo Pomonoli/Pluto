@@ -1,0 +1,148 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/PageHero.astro';
+import ProcessSteps from '../../components/ProcessSteps.astro';
+import Faq from '../../components/Faq.astro';
+import CtaSection from '../../components/CtaSection.astro';
+import { asbestFaq, attestSteps, sources } from '../../data/content';
+import '../../styles/page.css';
+---
+
+<BaseLayout
+  title="Asbestinventarisatie en asbestattest"
+  description="Asbestinventarisatie voor werken en de werkcontext, en het asbestattest voor verkoop en mede-eigendom. S-Link helpt u het juiste onderzoek te bepalen."
+>
+  <PageHero
+    label="Asbest"
+    title="Asbest in kaart. Een duidelijk vertrekpunt."
+    intro="Wilt u een gebouw verkopen, werkzaamheden voorbereiden of asbest beheren op de werkplek? We helpen u de juiste inventarisatie te bepalen."
+  >
+    <nav class="subnav" aria-label="Op deze pagina">
+      <a href="#inventarisatie" class="btn btn--secondary">Asbestinventarisatie</a>
+      <a href="#asbestattest" class="btn btn--secondary">Asbestattest</a>
+    </nav>
+  </PageHero>
+
+  <!-- Asbestinventarisatie -->
+  <section class="section" id="inventarisatie" aria-labelledby="inventarisatie-title">
+    <div class="container service">
+      <div class="service__head">
+        <p class="label">01 · Asbestinventarisatie</p>
+        <h2 id="inventarisatie-title">Asbestinventarisatie</h2>
+        <p class="lead">
+          We onderzoeken asbestverdachte materialen en leggen de bevindingen vast in een bruikbaar rapport. De
+          onderzoeksaanpak stemmen we af op het gebouw en de geplande werkzaamheden.
+        </p>
+      </div>
+
+      <div class="split">
+        <div class="panel">
+          <h3>Visueel / niet-destructief</h3>
+          <p class="muted">
+            Onderzoek van bereikbare materialen voor de afgesproken inventarisatie. Staalname kan nodig zijn.
+          </p>
+        </div>
+        <div class="panel">
+          <h3>Destructief</h3>
+          <p class="muted">
+            Aanvullend onderzoek van ingesloten materialen binnen de werkzone, afgestemd op renovatie, ontmanteling of
+            sloop.
+          </p>
+        </div>
+      </div>
+
+      <div class="split">
+        <div>
+          <h3 class="subhead">Wat de inventarisatie omvat</h3>
+          <ul class="check-list">
+            <li>Analyse van beschikbare plannen en documenten</li>
+            <li>Inspectie ter plaatse</li>
+            <li>Noodzakelijke staalname, geanalyseerd door een externe laboratoriumpartner</li>
+            <li>Situering van de bevindingen in het gebouw</li>
+            <li>Rapport met advies</li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="subhead">Voor wie</h3>
+          <ul class="check-list">
+            <li>Werkgevers</li>
+            <li>Gebouwbeheerders</li>
+            <li>Bouwheren</li>
+            <li>Uitvoerders die werken voorbereiden</li>
+          </ul>
+        </div>
+      </div>
+
+      <div>
+        <a href="/offerte/?dienst=inventarisatie" class="btn btn--primary">Offerte voor asbestinventarisatie</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Asbestattest -->
+  <section class="section section--white" id="asbestattest" aria-labelledby="asbestattest-title">
+    <div class="container service">
+      <div class="service__head">
+        <p class="label">02 · Asbestattest</p>
+        <h2 id="asbestattest-title">Asbestattest</h2>
+        <p class="lead">
+          Een asbestattest geeft inzicht in de asbesttoestand bij normaal gebruik van een gebouw. De inventarisatie
+          gebeurt door een gecertificeerde asbestdeskundige; OVAM levert het attest af.
+        </p>
+      </div>
+
+      <div>
+        <h3 class="subhead">Wanneer</h3>
+        <ul class="check-list prose">
+          <li>Bij verkoop of een andere toepasselijke overdracht van een gebouw</li>
+          <li>Voor eigenaars die de asbesttoestand van hun gebouw willen kennen</li>
+          <li>Voor de gemene delen van gebouwen in mede-eigendom</li>
+        </ul>
+        <p class="footnote" style="margin-top: var(--space-4)">
+          Gebouwen van vóór 2001 vormen de centrale doelgroep. Of een attest voor uw gebouw of transactie vereist is,
+          gaan we per dossier na.
+        </p>
+      </div>
+
+      <div>
+        <h3 class="subhead">Zo verloopt het</h3>
+        <ProcessSteps steps={attestSteps} columns={4} />
+      </div>
+
+      <div class="callout" role="note">
+        <p><strong>Plant u werken?</strong></p>
+        <p>
+          Dan kan aanvullend onderzoek nodig zijn. Het standaard asbestattest brengt niet automatisch alle ingesloten
+          materialen in kaart.
+        </p>
+      </div>
+
+      <div>
+        <a href="/offerte/?dienst=asbestattest" class="btn btn--primary">Offerte voor asbestattest</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" aria-labelledby="faq-title">
+    <div class="container">
+      <div class="section-head">
+        <p class="label">Veelgestelde vragen</p>
+        <h2 id="faq-title">Vragen over asbestonderzoek</h2>
+      </div>
+      <Faq items={asbestFaq} />
+      <div class="sources" style="margin-top: var(--space-6)">
+        <p>Meer informatie bij de overheid:</p>
+        <ul>
+          <li><a href={sources.ovamAsbestattest.href} rel="noopener">{sources.ovamAsbestattest.label}</a></li>
+          <li><a href={sources.vlaanderenAsbestattest.href} rel="noopener">{sources.vlaanderenAsbestattest.label}</a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <CtaSection
+    title="Welk onderzoek past bij uw gebouw?"
+    text="Vertel ons wat u plant. We bekijken welke inventarisatie daarbij hoort."
+  />
+</BaseLayout>

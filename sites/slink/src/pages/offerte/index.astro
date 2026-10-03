@@ -1,0 +1,74 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/PageHero.astro';
+import QuoteForm from '../../components/QuoteForm.astro';
+import '../../styles/page.css';
+---
+
+<BaseLayout
+  title="Offerte aanvragen"
+  description="Vraag een offerte aan voor asbestinventarisatie, een asbestattest of sloopopvolging. Vertel kort wat u plant; we bekijken welk onderzoek nodig is."
+>
+  <PageHero
+    label="Offerte aanvragen"
+    title="Vertel ons over uw project."
+    intro="Een paar gegevens volstaan. Op basis daarvan bekijken we welk onderzoek en welke opvolging nodig zijn."
+  />
+
+  <section class="section">
+    <div class="container form-layout">
+      <div class="form-card">
+        <QuoteForm title="Offerteaanvraag" />
+      </div>
+      <aside class="form-aside" aria-labelledby="aside-title">
+        <h2 id="aside-title" class="aside-title">Wat gebeurt er daarna?</h2>
+        <ol class="check-list">
+          <li>We bekijken uw aanvraag en nemen contact op als we meer informatie nodig hebben.</li>
+          <li>We stellen voor welk onderzoek of welke opvolging bij uw project past.</li>
+          <li>U ontvangt een voorstel op maat van uw project.</li>
+        </ol>
+        <p class="muted">Twijfelt u welke dienst u nodig hebt? Kies ‘Ik weet het nog niet’.</p>
+      </aside>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .form-layout {
+    display: grid;
+    gap: var(--space-7);
+  }
+
+  .form-card {
+    padding: var(--space-5);
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+  }
+
+  @media (min-width: 640px) {
+    .form-card {
+      padding: var(--space-7);
+    }
+  }
+
+  .form-aside {
+    display: grid;
+    gap: var(--space-4);
+    align-content: start;
+  }
+
+  .aside-title {
+    font-size: 1.25rem;
+  }
+
+  @media (min-width: 1024px) {
+    .form-layout {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    }
+    .form-aside {
+      position: sticky;
+      top: calc(var(--header-h) + var(--space-5));
+    }
+  }
+</style>
