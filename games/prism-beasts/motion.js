@@ -20,12 +20,12 @@ function fly(root, source, target, color, kind = 'spark') {
           'px)) scale(1.3)',
       },
     ],
-    210,
+    315,
   ).onfinish = () => el.remove();
 }
 export async function animateTurn({ root, previous, g, tiles, hp, teams, paint, sound, colors }) {
   let before = previous;
-  const speed = Math.min(1, 10 / g.events.length);
+  const speed = 1.5 * Math.min(1, 10 / g.events.length);
   for (const event of g.events) {
     if (!root.isConnected) return;
     const { type, a, b, cells, id, actor } = event;
@@ -37,25 +37,29 @@ export async function animateTurn({ root, previous, g, tiles, hp, teams, paint, 
     ];
     if (type === 'swap') {
       sound('card');
+      const swaps = [];
       for (const [i, j] of [
         [a, b],
         [b, a],
       ])
-        tiles[i].animate(
-          [
-            { transform: 'none' },
-            {
-              transform:
-                'translate(' +
-                ((j % 7) - (i % 7)) * 100 +
-                '%,' +
-                (Math.floor(j / 7) - Math.floor(i / 7)) * 100 +
-                '%)',
-            },
-          ],
-          120 * speed,
+        swaps.push(
+          tiles[i].animate(
+            [
+              { transform: 'none' },
+              {
+                transform:
+                  'translate(' +
+                  ((j % 7) - (i % 7)) * 100 +
+                  '%,' +
+                  (Math.floor(j / 7) - Math.floor(i / 7)) * 100 +
+                  '%)',
+              },
+            ],
+            { duration: 120 * speed, easing: 'ease-in-out', fill: 'forwards' },
+          ),
         );
       await wait(120 * speed);
+      for (const animation of swaps) animation.cancel();
     } else if (type === 'clear') {
       sound('score');
       for (const i of cells) {
@@ -69,7 +73,7 @@ export async function animateTurn({ root, previous, g, tiles, hp, teams, paint, 
         const target = element === 5 ? hp[actor].lastChild : beast(element)?.lastChild;
         if (target) fly(root, tiles[i], target, colors[element]);
       }
-      await wait(130 * speed);
+      await wait(135 * speed);
     } else if (type === 'attack') {
       const transform = [
         'translateY(-14%) rotate(9deg)',
@@ -78,7 +82,7 @@ export async function animateTurn({ root, previous, g, tiles, hp, teams, paint, 
         'translateX(-9%) skewX(12deg)',
         'scale(1.15) rotate(6deg)',
       ][id];
-      beast(id).animate([{ transform: 'none' }, { transform }, { transform: 'none' }], 210);
+      beast(id).animate([{ transform: 'none' }, { transform }, { transform: 'none' }], 210 * speed);
       await wait(85 * speed);
       fly(root, beast(id), hp[1 - actor], colors[id], ['fire', 'quake', 'wave', 'bolt', 'ray'][id]);
       if (id === 4)
@@ -86,11 +90,11 @@ export async function animateTurn({ root, previous, g, tiles, hp, teams, paint, 
       if (id === 1)
         hp[actor].animate(
           [{ boxShadow: '0 0 24px #56ff92', background: '#0f9055' }, { boxShadow: 'none' }],
-          420,
+          420 * speed,
         );
       sound('score');
     } else if (type === 'evolve' || type === 'boost') {
-      beast(id).animate(flash, 360);
+      beast(id).animate(flash, 360 * speed);
       await wait(180 * speed);
       sound('turn');
     }
@@ -103,7 +107,7 @@ export async function animateTurn({ root, previous, g, tiles, hp, teams, paint, 
       n.className = 'pb-number';
       n.style.color = delta > 0 ? '#84ff99' : '#ffb3a5';
       hp[i].firstChild.appendChild(n);
-      n.animate([{ opacity: 1 }, { transform: 'translateY(-30px)', opacity: 0 }], 800).onfinish = () =>
+      n.animate([{ opacity: 1 }, { transform: 'translateY(-30px)', opacity: 0 }], 1200).onfinish = () =>
         n.remove();
     });
     if (type === 'clear')
@@ -112,9 +116,8 @@ export async function animateTurn({ root, previous, g, tiles, hp, teams, paint, 
           duration: 160 * speed,
           easing: 'ease-out',
         });
-    if (type === 'convert' || type === 'shuffle')
-      for (const i of cells ?? tiles.keys()) tiles[i].animate(flash, 260);
+    if (type === 'convert') for (const i of cells) tiles[i].animate(flash, 260 * speed);
     before = event;
-    await wait((type === 'swap' ? 0 : 175) * speed);
+    if (type !== 'swap' && type !== 'hit') await wait(175 * speed);
   }
 }

@@ -31,10 +31,35 @@ function describe(skill) {
     )
     .join(' · ');
 }
-let last;
-export function render({ room, game: g, els, E, action, state, sound, socket, handleAck }) {
-  const previous = last?.room === room.id && last.game.revision + 1 === g.revision ? last.game : null;
-  last = { room: room.id, game: g };
+// A second online move may arrive while the first is still animating.
+export const preserveStage = true;
+let playback;
+export function onRoomReset() {
+  playback = null;
+}
+export function render(api) {
+  const { room, game, els } = api;
+  if (
+    playback?.room !== room.id ||
+    !els.gameStage.contains(playback.root) ||
+    game.revision < playback.game.revision
+  ) {
+    playback = { room: room.id };
+  }
+  const session = playback;
+  if (session.game?.revision === game.revision) return;
+  const previous = session.game?.revision + 1 === game.revision ? session.game : null;
+  session.game = game;
+  function show() {
+    if (playback !== session) return;
+    els.gameStage.replaceChildren();
+    const animation = draw(api, previous);
+    session.root = els.gameStage.firstChild;
+    return animation;
+  }
+  session.pending = session.pending ? session.pending.then(show) : show();
+}
+function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }, previous) {
   const me = g.players.findIndex((p) => p.id === room.meId),
     other = 1 - me;
   const reduced = () =>
@@ -189,6 +214,7 @@ export function render({ room, game: g, els, E, action, state, sound, socket, ha
     '<svg width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2 5 10 2 18 5 26 2V19L18 22 10 19 2 22ZM10 2V19M18 5V22"/></svg>';
   strip.append(diamonds, status, map);
   const board = E('div', 'pb-board');
+  board.classList.toggle('pb-waiting', !g.gameOver && !g.canAct);
   shell.append(strip, board);
   team(me);
   function select(i) {
@@ -208,30 +234,7 @@ export function render({ room, game: g, els, E, action, state, sound, socket, ha
     socket.timeout(4000).emit('game:action', { action: 'swap', data: { a, b } }, (err, result) => {
       if (!root.isConnected) return;
       busy = false;
-      if (err || !result?.ok) {
-        if (!reduced())
-          for (const [i, j] of [
-            [a, b],
-            [b, a],
-          ])
-            tiles[i].animate(
-              [
-                { transform: 'none' },
-                {
-                  transform:
-                    'translate(' +
-                    ((j % 7) - (i % 7)) * 100 +
-                    '%,' +
-                    (Math.floor(j / 7) - Math.floor(i / 7)) * 100 +
-                    '%)',
-                },
-                { transform: 'none' },
-              ],
-              260,
-            );
-        if (err || result?.error !== 'Deze wissel maakt geen match.')
-          handleAck(result || { ok: false, error: 'Verbinding onderbroken.' });
-      }
+      if (err || !result?.ok) handleAck(result || { ok: false, error: 'Verbinding onderbroken.' });
     });
   }
   for (let i = 0; i < 35; i++) {
@@ -242,15 +245,17 @@ export function render({ room, game: g, els, E, action, state, sound, socket, ha
       },
       'pb-tile',
     );
+    tile.disabled = !g.canAct;
     tile.onpointerdown = (e) => {
       if (!g.canAct || busy || !e.isPrimary) return;
       tile.setPointerCapture(e.pointerId);
       tile.onpointerup = (end) => {
+        if (busy || !g.canAct || end.pointerId !== e.pointerId) return;
         const x = end.clientX - e.clientX,
           y = end.clientY - e.clientY;
         if (Math.max(Math.abs(x), Math.abs(y)) > tile.clientWidth * 0.3) {
           const j = i + (Math.abs(x) > Math.abs(y) ? Math.sign(x) : 7 * Math.sign(y));
-          if (tiles[j]) attempt(i, j);
+          if (tiles[j] && (Math.abs(j - i) === 7 || Math.floor(j / 7) === Math.floor(i / 7))) attempt(i, j);
         } else if (selected === null) select(i);
         else attempt(selected, i);
       };
@@ -303,7 +308,7 @@ export function render({ room, game: g, els, E, action, state, sound, socket, ha
   busy = !!replay;
   paint(replay ? previous : g);
   if (replay)
-    animateTurn({ root, previous, g, tiles, hp, teams, paint, sound, colors }).finally(() => {
+    return animateTurn({ root, previous, g, tiles, hp, teams, paint, sound, colors }).finally(() => {
       busy = false;
       paint(g);
     });

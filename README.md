@@ -2,6 +2,10 @@
 
 Private, self-hosted minigameplatform voor vrienden, met realtime rooms, accounts, leaderboards en een installeerbare PWA.
 
+## Nieuw in versie 1.40.1
+
+In Prism Beasts kost elke aangrenzende wissel één zet, ook zonder match. Zo kun je combinaties voorbereiden. De animaties duren langer, het bord dimt tijdens de beurt van je tegenstander en overtollige mana vervalt bij een aanval.
+
 ## Nieuw in versie 1.40.0
 
 Prism Beasts is een duel voor twee spelers. Kies om beurten je monsters, maak combinaties op een gedeeld bord en evolueer je team met berries. Speel online of tegen een NPC in vijf arena’s.

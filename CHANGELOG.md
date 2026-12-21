@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.40.1 — Tactische wissels in Prism Beasts
+
+- Elke horizontale of verticale wissel tussen buren blijft staan en kost één zet. Het bord blijft ook zonder directe matches behouden.
+- Volle manabalken activeren meteen een aanval en gaan terug naar nul. Nieuwe cascades kunnen opnieuw mana opleveren.
+- Volg langere animaties op een gedimd, vergrendeld bord wanneer je tegenstander speelt.
+
 ## v1.40.0 — Prism Beasts
 
 - De vijf arena’s gebruiken rustige portretbeelden. Zeven transparante symbolen onderscheiden de elementen, berries en prisma’s.

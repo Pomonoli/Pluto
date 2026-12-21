@@ -1,5 +1,5 @@
 const { families, arenas } = require('./catalog');
-const { matches, moves, playable, refill, shuffle, random, W, H } = require('./board');
+const { matches, refill, shuffle, random, W, H } = require('./board');
 
 function cost(game, monster) {
   return monster.evolved ? 4 : (arenas[game.arena].evolve ?? 4);
@@ -34,7 +34,7 @@ function effect(game, e) {
       break;
     case 'grantMana': {
       const target = me.team.find((m) => m.id === e.element);
-      if (target) target.mana += e.amount;
+      if (target) target.mana = Math.min(families[target.id].cost, target.mana + e.amount);
       break;
     }
     case 'drainMana':
@@ -92,9 +92,12 @@ function collect(game, runs) {
     if (arena.match?.element === element) effect(game, arena.match.effect);
     for (const i of cells) if (!claimed.has(i)) claimed.set(i, element);
   }
-  for (const element of claimed.values()) {
-    if (element === 5) me.berries = Math.min(4, me.berries + 1);
-    else effect(game, { type: 'grantMana', element, amount: 1 });
+  // Each cascade grants one batch per element, including intersecting runs only once.
+  const amounts = new Map();
+  for (const element of claimed.values()) amounts.set(element, (amounts.get(element) ?? 0) + 1);
+  for (const [element, amount] of amounts) {
+    if (element === 5) me.berries = Math.min(4, me.berries + amount);
+    else effect(game, { type: 'grantMana', element, amount });
   }
   clear(game, [...claimed.keys()], [...claimed]);
 }
@@ -102,15 +105,16 @@ function resolve(game) {
   const me = game.players[game.turnIndex],
     enemy = game.players[1 - game.turnIndex];
   while (enemy.hp) {
-    const runs = matches(game.board);
-    if (runs.length) {
+    // Spend full bars before the next cascade can award fresh mana.
+    const m = me.team.find((m) => m.mana >= families[m.id].cost);
+    if (!m) {
+      const runs = matches(game.board);
+      if (!runs.length) break;
       collect(game, runs);
       continue;
     }
-    const m = me.team.find((m) => m.mana >= families[m.id].cost);
-    if (!m) break;
     const family = families[m.id];
-    m.mana -= family.cost;
+    m.mana = 0;
     frame(game, { type: 'attack', id: m.id });
     for (const e of family.skills[Number(m.evolved)]) effect(game, e);
     frame(game, { type: 'hit', id: m.id });
@@ -119,9 +123,6 @@ function resolve(game) {
     game.gameOver = true;
     game.winnerId = me.id;
     game.resultText = me.name + ' wint!';
-  } else if (!moves(game.board).length) {
-    game.board = playable(game.board);
-    frame(game, { type: 'shuffle' });
   }
 }
 function startTurn(game) {

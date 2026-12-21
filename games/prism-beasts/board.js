@@ -36,7 +36,7 @@ function swap(board, a, b) {
   const next = board.slice();
   next[a] = board[b];
   next[b] = board[a];
-  if (matches(next).length) return next;
+  return next;
 }
 function moves(board) {
   const result = [];
@@ -47,11 +47,10 @@ function moves(board) {
     }
   return result;
 }
-function playable(previous) {
-  for (let attempt = 0; ; attempt++) {
-    const board =
-      previous && attempt < 100 ? shuffle(previous.slice()) : Array.from({ length: N }, () => random(6));
-    if (!matches(board).length && moves(board).length) return board;
+function playable() {
+  for (;;) {
+    const board = Array.from({ length: N }, () => random(6));
+    if (!matches(board).length) return board;
   }
 }
 function refill(board, removed) {

@@ -1,4 +1,4 @@
-const { random, moves, swap, playable } = require('./board');
+const { random, moves, swap, playable, shuffle } = require('./board');
 const { arenas, families } = require('./catalog');
 const { cost, frame, effect, resolve, startTurn } = require('./engine');
 function normalizeRoomOptions({ arena } = {}) {
@@ -44,7 +44,7 @@ function play(game, action, data) {
   } else {
     if (action === 'swap') {
       const board = swap(game.board, a, b);
-      if (!board) throw Error('Deze wissel maakt geen match.');
+      if (!board) throw Error('Kies twee horizontaal of verticaal aangrenzende tegels.');
       game.events = [];
       game.board = board;
       game.moves--;
@@ -71,7 +71,7 @@ function play(game, action, data) {
     }
   }
   game.revision++;
-  game.nextNpcAt = Date.now() + Math.min(2400, 850 + game.events.length * 130);
+  game.nextNpcAt = Date.now() + Math.min(3600, 850 + game.events.length * 195);
 }
 function handleAction(game, playerId, action, data) {
   const player = game.players[game.turnIndex];
@@ -88,7 +88,10 @@ function tick(game, now = Date.now()) {
     const power =
       p.team.find((m) => !m.evolved && p.berries >= cost(game, m)) ??
       p.team.find((m) => p.berries >= cost(game, m));
-    const best = moves(game.board)
+    // Randomize ties so a quiet board cannot trap the NPC in the same swap.
+    const choices = shuffle(moves(game.board));
+    const best = choices
+      .filter(({ a, b }) => game.board[a] !== game.board[b])
       .map((move) => ({
         ...move,
         value: move.runs.reduce(
@@ -105,7 +108,7 @@ function tick(game, now = Date.now()) {
           0,
         ),
       }))
-      .sort((a, b) => b.value - a.value)[0];
+      .sort((a, b) => b.value - a.value)[0] ?? { ...choices[0], value: 0 };
     if (power && best.value < 30) play(game, 'power', power);
     else play(game, 'swap', best);
   }

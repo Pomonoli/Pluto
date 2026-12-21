@@ -910,6 +910,14 @@ const RELEASES = [
     version:'1.40.0',
     games:['Prism Beasts'],
     features:['Prism Beasts biedt vijf arena’s. Kies zelf of speel in een willekeurige arena. Via de drie puntjes kun je animaties beperken.']
+  },
+  {
+    version:'1.40.1',
+    improvements:[
+      'In Prism Beasts blijft elke wissel tussen buren staan en kost die één zet. Ook zonder directe match blijft het bord behouden.',
+      'Volle mana activeert direct een aanval. Het overschot vervalt en volgende cascades laden de balk opnieuw op.',
+      'De animaties duren langer en tijdens de beurt van je tegenstander dimt en vergrendelt het bord.'
+    ]
   }
 ];
 

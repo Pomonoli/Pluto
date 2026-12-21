@@ -134,7 +134,7 @@ body.prism-active #mobileGameHeader {
   height: 100%;
   border-radius: 50px;
   background-image: linear-gradient(#fff4, transparent 50%, #0002);
-  transition: width 0.23s;
+  transition: width 0.345s;
 }
 .pb-bar b {
   position: relative;
@@ -152,14 +152,14 @@ body.prism-active #mobileGameHeader {
   justify-items: center;
 }
 .pb-monster img {
-  animation: pb-idle 3s ease-in-out infinite;
+  animation: pb-idle 4.5s ease-in-out infinite;
   filter: drop-shadow(0 5px 3px #07142788);
   padding: 3px;
   box-sizing: border-box;
 }
 .pb-monster:nth-child(2) img {
   scale: -1 1;
-  animation-delay: -1.6s;
+  animation-delay: -2.4s;
 }
 .pb-mana {
   height: 100%;
@@ -206,7 +206,7 @@ body.prism-active #mobileGameHeader {
   height: 0.9em;
   rotate: 45deg;
   background: conic-gradient(#fffbaa, #ffb500, #ff8400, #ffe04d, #fffbaa);
-  animation: pb-pop 0.27s;
+  animation: pb-pop 0.405s;
 }
 .pb-board {
   display: grid;
@@ -215,6 +215,14 @@ body.prism-active #mobileGameHeader {
   padding: 1.6%;
   overflow: hidden;
   touch-action: none;
+}
+.pb-board.pb-waiting {
+  filter: grayscale(55%) brightness(78%);
+}
+.pb-root .pb-tile:disabled {
+  opacity: 1;
+  cursor: default;
+  pointer-events: none;
 }
 .pb-root .pb-tile {
   touch-action: none;
