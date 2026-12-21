@@ -927,6 +927,12 @@ const RELEASES = [
     version:'1.40.3',
     improvements:['Een T, L of kruis van minstens vijf tegels levert in Prism Beasts één bonuszet op. Afzonderlijke combinaties en cascades kunnen elk extra zetten opleveren.',
       'In Prism Beasts dimt het bord pas als je laatste zet volledig is afgespeeld en de tegenstander aan de beurt komt.']
+  },
+  {
+    version:'1.41.0',
+    features:['Prism Beasts heeft elf nieuwe monsterfamilies met elk twee vormen. Probeer hun aanvallen ook tegen bots.',
+      'Filter de zestien families op element en vergelijk beide vormen. Kies twee verschillende elementen. Je tegenstander mag hetzelfde element kiezen met een andere familie.'],
+    improvements:['Tik op de statusicoontjes in Prism Beasts voor de resterende duur. Tijdelijke manakosten staan in de manabalk.']
   }
 ];
 

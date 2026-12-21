@@ -294,10 +294,11 @@ test('een grote mana-toekenning activeert elke vorm hoogstens één keer', () =>
       g.players[g.first].team = [monster];
       // A fatal first hit isolates the grant from later cascades.
       g.players[1 - g.first].hp = 1;
-      effect(g, { type: 'grantMana', element: id, amount: family.cost * 3 });
+      effect(g, { type: 'grantMana', element: family.tile, amount: family.cost * 3 });
       assert.equal(monster.mana, family.cost);
       resolve(g);
-      assert.equal(monster.mana, 0);
+      assert.equal(g.events.find((e) => e.type === 'attack').players[g.first].team[0].mana, 0);
+      if (!family.skills[Number(evolved)].some((e) => e.type === 'gather')) assert.equal(monster.mana, 0);
       assert.equal(g.events.filter((e) => e.type === 'attack').length, 1);
     }
 });

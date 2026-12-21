@@ -40,7 +40,8 @@ export async function animateTurn({
   for (const event of g.events) {
     if (!root.isConnected) return;
     const { type, a, b, cells, id, actor } = event;
-    const beast = (i) => teams[actor].querySelector('[data-id="' + i + '"]');
+    const element = g.families[id]?.tile;
+    const beast = (i, side = actor) => teams[side].querySelector('[data-id="' + i + '"]');
     const flash = [
       { filter: 'brightness(1)' },
       { filter: 'brightness(3) drop-shadow(0 0 10px white)' },
@@ -78,10 +79,14 @@ export async function animateTurn({
           [{ transform: 'scale(1)' }, { filter: 'brightness(2)' }, { transform: 'scale(0)' }],
           135 * speed,
         );
-        if (before.type === 'attack' && before.id === 3) fly(root, beast(3), tiles[i], colors[3], 'bolt');
+        if (before.type === 'attack' && g.families[before.id].tile === 3)
+          fly(root, beast(before.id), tiles[i], colors[3], 'bolt');
       }
       for (const [i, element] of event.energy) {
-        const target = element === 5 ? hp[actor].lastChild : beast(element)?.lastChild;
+        const p = event.players[actor];
+        const receiver = p.team.find((m) => g.families[m.id].tile === element);
+        if (receiver && p.effects.some((e) => e.type === 'block' && e.target === receiver.id)) continue;
+        const target = element === 5 ? hp[actor].lastChild : receiver && beast(receiver.id).lastChild;
         if (target) fly(root, tiles[i], target, colors[element]);
       }
       await wait(135 * speed);
@@ -92,18 +97,70 @@ export async function animateTurn({
         'rotate(-16deg) translateX(10%)',
         'translateX(-9%) skewX(12deg)',
         'scale(1.15) rotate(6deg)',
-      ][id];
+      ][element];
       beast(id).animate([{ transform: 'none' }, { transform }, { transform: 'none' }], 210 * speed);
       await wait(85 * speed);
-      fly(root, beast(id), hp[1 - actor], colors[id], ['fire', 'quake', 'wave', 'bolt', 'ray'][id]);
-      if (id === 4)
-        for (const m of teams[1 - actor].children) fly(root, m.lastChild, beast(id), colors[id], 'ray');
-      if (id === 1)
+      fly(root, beast(id), hp[1 - actor], colors[element], ['fire', 'quake', 'wave', 'bolt', 'ray'][element]);
+      if (g.families[id].skills[0].some((e) => e.type === 'drainMana'))
+        for (const m of teams[1 - actor].querySelectorAll('.pb-monster'))
+          fly(root, m.lastChild, beast(id), colors[element], 'ray');
+      if (g.families[id].skills[0].some((e) => e.type === 'heal'))
         hp[actor].animate(
           [{ boxShadow: '0 0 24px #56ff92', background: '#0f9055' }, { boxShadow: 'none' }],
           420 * speed,
         );
       sound('score');
+    } else if (type === 'hit') {
+      const foe = 1 - actor;
+      for (const action of event.actions) {
+        const source = beast(id);
+        switch (action.type) {
+          case 'steal':
+            if (action.mana)
+              fly(root, beast(action.target, foe).lastChild, source.lastChild, colors[element], 'ray');
+            if (action.berries) fly(root, hp[foe].children[1], hp[actor].children[1], colors[5]);
+            break;
+          case 'berries':
+            fly(root, source, hp[actor].children[1], colors[5]);
+            break;
+          case 'partner':
+            if (action.amount) fly(root, source, beast(action.target).lastChild, colors[element]);
+            break;
+          case 'tax':
+          case 'block':
+            for (const target of action.targets ?? [action.target]) {
+              const bar = beast(target, foe).lastChild;
+              fly(root, source, bar, colors[element]);
+              bar.animate(flash, 360 * speed);
+            }
+            break;
+          case 'backlash':
+            fly(root, source, hp[actor], colors[4], 'ray');
+            break;
+          case 'slow':
+          case 'curse':
+          case 'regen':
+          case 'tempo':
+          case 'echo':
+            fly(root, source, hp[['slow', 'curse'].includes(action.type) ? foe : actor], colors[element]);
+        }
+      }
+    } else if (type === 'end' && event.healing) {
+      hp[actor].animate(
+        [{ boxShadow: '0 0 22px #56ff92', background: '#0f9055' }, { boxShadow: 'none' }],
+        420 * speed,
+      );
+    } else if (type === 'start' && event.change < 0) {
+      const gems = root.querySelector('.pb-gems');
+      for (let i = 0; i < -event.change; i++) {
+        const lost = gems.firstChild?.cloneNode() ?? document.createElement('i');
+        gems.append(lost);
+        lost.animate(
+          [{ opacity: 1 }, { opacity: 0, transform: 'translateY(25px) rotate(90deg) scale(.3)' }],
+          180 * speed,
+        );
+      }
+      await wait(180 * speed);
     } else if (type === 'evolve' || type === 'boost') {
       beast(id).animate(flash, 360 * speed);
       await wait(180 * speed);

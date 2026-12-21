@@ -1,6 +1,7 @@
+const { status } = require('./effects');
 const { random, moves, countBonuses, swap, playable, shuffle } = require('./board');
-const { arenas, families } = require('./catalog');
-const { cost, frame, effect, resolve, startTurn } = require('./engine');
+const { arenas, families, elements } = require('./catalog');
+const { cost, frame, effect, resolve, startTurn, finishMove } = require('./engine');
 function normalizeRoomOptions({ arena } = {}) {
   const choices = arenas.map((a) => a.name);
   return { arena: choices.includes(arena) ? arena : 'Random', choices };
@@ -14,7 +15,7 @@ function createGame(players, options) {
     arena: choice === 'Random' ? random(arenas.length) : arenas.findIndex((a) => a.name === choice),
     players: players.map(({ id, name, isNpc }, i) => {
       const hp = i === first ? 80 : 85;
-      return { id, name, isNpc: !!isNpc, hp, maxHp: hp, berries: 0, movesPlayed: 0, team: [] };
+      return { id, name, isNpc: !!isNpc, hp, maxHp: hp, berries: 0, movesPlayed: 0, effects: [], team: [] };
     }),
     first,
     turnIndex: first,
@@ -30,7 +31,14 @@ function createGame(players, options) {
   };
 }
 function available(game) {
-  return families.map((_, i) => i).filter((i) => game.players.every((p) => !p.team.some((m) => m.id === i)));
+  const team = game.players[game.turnIndex].team;
+  return families
+    .filter(
+      (f) =>
+        !team.some((m) => families[m.id].tile === f.tile) &&
+        game.players.every((p) => !p.team.some((m) => m.id === f.id)),
+    )
+    .map((f) => f.id);
 }
 function play(game, action, data) {
   const player = game.players[game.turnIndex];
@@ -52,11 +60,12 @@ function play(game, action, data) {
     } else if (action === 'power') {
       const m = player.team.find((m) => m.id === id);
       if (!m || player.berries < cost(game, m)) throw Error('Onvoldoende berries of ongeldig monster.');
+      if (m.evolved && status(player, 'block', id)) throw Error('Mana is geblokkeerd.');
       game.events = [];
       player.berries -= cost(game, m);
       game.moves--;
       if (m.evolved) {
-        effect(game, { type: 'grantMana', element: id, amount: 4 });
+        effect(game, { type: 'grantMana', element: families[id].tile, amount: 4 });
         frame(game, { type: 'boost', id });
       } else {
         m.evolved = true;
@@ -65,10 +74,7 @@ function play(game, action, data) {
     } else throw Error('Onbekende actie.');
     player.movesPlayed++;
     resolve(game);
-    if (!game.gameOver && !game.moves) {
-      game.turnIndex = 1 - game.turnIndex;
-      startTurn(game);
-    }
+    if (!game.gameOver) finishMove(game);
   }
   game.revision++;
   game.nextNpcAt = Date.now() + Math.min(3600, 850 + game.events.length * 195);
@@ -87,7 +93,7 @@ function tick(game, now = Date.now()) {
   } else {
     const power =
       p.team.find((m) => !m.evolved && p.berries >= cost(game, m)) ??
-      p.team.find((m) => p.berries >= cost(game, m));
+      p.team.find((m) => !status(p, 'block', m.id) && p.berries >= cost(game, m));
     // Randomize ties so a quiet board cannot trap the NPC in the same swap.
     const choices = shuffle(moves(game.board));
     const best = choices
@@ -97,7 +103,7 @@ function tick(game, now = Date.now()) {
         value: move.runs.reduce(
           (n, { element, cells }) =>
             n +
-            (p.team.some((m) => m.id === element)
+            (p.team.some((m) => families[m.id].tile === element && !status(p, 'block', m.id))
               ? cells.length * 3
               : element === 5
                 ? 5
@@ -120,6 +126,8 @@ function serialize(game, requesterId, connected) {
     ...state,
     kind: game.gameKey,
     families,
+    elements,
+    available: game.picks < 4 ? available(game) : [],
     location: arenas[state.arena],
     turnPlayerId: game.gameOver ? null : active.id,
     canAct: !game.gameOver && !active.isNpc && active.id === requesterId,

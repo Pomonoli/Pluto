@@ -1,3 +1,4 @@
+const { status, manaCost, grant, richest, heal, damage, special } = require('./effects');
 const { families, arenas } = require('./catalog');
 const { matches, countBonuses, refill, shuffle, random, W, H } = require('./board');
 
@@ -17,29 +18,29 @@ function clear(game, cells, energy = [], bonusMoves = 0) {
   const drops = refill(game.board, new Set(cells));
   frame(game, { type: 'clear', cells, drops, energy, bonusMoves });
 }
-function effect(game, e) {
+function effect(game, e, source, free = false) {
   const me = game.players[game.turnIndex],
     enemy = game.players[1 - game.turnIndex];
   const board = game.board,
     indices = board.map((_, i) => i);
   switch (e.type) {
     case 'damage':
-      enemy.hp = Math.max(0, enemy.hp - e.amount);
+      damage(enemy, e.amount);
       break;
     case 'heal':
-      me.hp = Math.min(me.maxHp, me.hp + e.amount);
+      heal(me, e.amount);
       break;
     case 'extraMove':
       game.moves += e.amount;
       break;
     case 'grantMana': {
-      const target = me.team.find((m) => m.id === e.element);
-      if (target) target.mana = Math.min(families[target.id].cost, target.mana + e.amount);
+      const target = me.team.find((m) => families[m.id].tile === e.element);
+      grant(me, target, e.amount);
       break;
     }
     case 'drainMana':
       for (let i = 0; i < e.amount; i++) {
-        const target = enemy.team.reduce((a, b) => (a.mana >= b.mana ? a : b));
+        const target = richest(enemy);
         if (target.mana) target.mana--;
       }
       break;
@@ -79,8 +80,15 @@ function effect(game, e) {
       }
       break;
     }
+    case 'gather': {
+      const cells = shuffle(indices).slice(0, e.amount);
+      const claimed = new Map(cells.map((i) => [i, board[i]]));
+      award(me, claimed);
+      clear(game, cells, [...claimed]);
+      break;
+    }
     default:
-      throw Error('Onbekend effect');
+      return special(me, enemy, source, e, free);
   }
 }
 function collect(game, runs) {
@@ -93,45 +101,111 @@ function collect(game, runs) {
     if (arena.match?.element === element) effect(game, arena.match.effect);
     for (const i of cells) if (!claimed.has(i)) claimed.set(i, element);
   }
+  award(me, claimed);
+  clear(game, [...claimed.keys()], [...claimed], bonusMoves);
+}
+function award(me, claimed) {
   // Each cascade grants one batch per element, including intersecting runs only once.
   const amounts = new Map();
   for (const element of claimed.values()) amounts.set(element, (amounts.get(element) ?? 0) + 1);
   for (const [element, amount] of amounts) {
     if (element === 5) me.berries = Math.min(4, me.berries + amount);
-    else effect(game, { type: 'grantMana', element, amount });
+    else
+      grant(
+        me,
+        me.team.find((m) => families[m.id].tile === element),
+        amount,
+      );
   }
-  clear(game, [...claimed.keys()], [...claimed], bonusMoves);
+}
+
+function attack(game, m, echo) {
+  const me = game.players[game.turnIndex],
+    enemy = game.players[1 - game.turnIndex];
+  if (!echo) m.mana = 0;
+  frame(game, { type: 'attack', id: m.id, free: !!echo });
+  const actions = [];
+  for (const e of families[m.id].skills[Number(echo?.evolved ?? m.evolved)]) {
+    const action = effect(game, e, m, !!echo);
+    if (action) actions.push(action);
+  }
+  const curse = status(me, 'curse');
+  if (curse && enemy.hp) {
+    damage(me, curse.amount);
+    actions.push({ type: 'backlash' });
+  }
+  frame(game, { type: 'hit', id: m.id, actions });
 }
 function resolve(game) {
   const me = game.players[game.turnIndex],
     enemy = game.players[1 - game.turnIndex];
-  while (enemy.hp) {
+  while (me.hp && enemy.hp) {
     // Spend full bars before the next cascade can award fresh mana.
-    const m = me.team.find((m) => m.mana >= families[m.id].cost);
-    if (!m) {
-      const runs = matches(game.board);
-      if (!runs.length) break;
-      collect(game, runs);
+    const m = me.team.find((m) => m.mana >= manaCost(me, m));
+    if (m) {
+      attack(game, m);
       continue;
     }
-    const family = families[m.id];
-    m.mana = 0;
-    frame(game, { type: 'attack', id: m.id });
-    for (const e of family.skills[Number(m.evolved)]) effect(game, e);
-    frame(game, { type: 'hit', id: m.id });
+    const runs = matches(game.board);
+    if (!runs.length) break;
+    collect(game, runs);
   }
-  if (!enemy.hp) {
+  if (!enemy.hp || !me.hp) {
+    const winner = me.hp ? me : enemy;
     game.gameOver = true;
-    game.winnerId = me.id;
-    game.resultText = me.name + ' wint!';
+    game.winnerId = winner.id;
+    game.resultText = winner.name + ' wint!';
   }
 }
+function expire(p, clock, types) {
+  for (const e of p.effects) if (types.includes(e.type)) e[clock]--;
+  p.effects = p.effects.filter((e) => (e[clock] ?? 1) > 0);
+}
 function startTurn(game) {
-  game.moves = 2;
+  const p = game.players[game.turnIndex];
+  const shifts = p.effects.filter((e) => e.type === 'tempo' || e.type === 'slow');
+  const repeats = p.effects.filter((e) => e.type === 'echo');
+  game.moves = Math.max(0, 2 + shifts.reduce((sum, e) => sum + e.amount, 0));
+  expire(p, 'turns', ['tempo', 'slow', 'echo']);
+  if (shifts.length || repeats.length)
+    frame(game, { type: 'start', change: game.moves - 2, bonusMoves: Math.max(0, game.moves - 2) });
+  for (const echo of repeats) {
+    if (p.hp <= echo.threshold || Math.random() < echo.chance) {
+      attack(
+        game,
+        p.team.find((m) => m.id === echo.target),
+        echo,
+      );
+      resolve(game);
+      if (game.gameOver) return;
+    }
+  }
   const start = arenas[game.arena].start;
   if (start) {
     effect(game, start);
     resolve(game);
   }
 }
-module.exports = { cost, frame, effect, resolve, startTurn };
+function finishMove(game) {
+  const actor = game.players[game.turnIndex];
+  expire(actor, 'moves', ['block']);
+  // A stacked penalty can skip a turn. Run its normal start and end hooks.
+  while (!game.gameOver && game.moves === 0) {
+    const p = game.players[game.turnIndex];
+    const taxed = p.effects.some((e) => e.type === 'tax' && e.turns === 1);
+    if (taxed) {
+      // Only remove due taxes now. The resulting attack can extend this
+      // turn, so other durations must not tick until the turn really ends.
+      p.effects = p.effects.filter((e) => e.type !== 'tax' || e.turns !== 1);
+      resolve(game);
+      if (game.gameOver || game.moves > 0) return;
+    }
+    const regen = p.effects.filter((e) => e.type === 'regen');
+    for (const e of regen) heal(p, e.amount);
+    expire(p, 'turns', ['tax', 'curse', 'regen']);
+    if (regen.length || taxed) frame(game, { type: 'end', healing: !!regen.length });
+    game.turnIndex = 1 - game.turnIndex;
+    startTurn(game);
+  }
+}
+module.exports = { cost, frame, effect, resolve, startTurn, finishMove };

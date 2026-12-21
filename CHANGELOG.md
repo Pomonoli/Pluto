@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.41.0 — Elf nieuwe monsterfamilies in Prism Beasts
+
+- Alle zestien families zijn direct beschikbaar. De elf nieuwe families hebben elk twee illustraties en eigen vaardigheden, van manadiefstal tot een gratis herhaalaanval.
+- Filter de catalogus op element en bekijk beide vormen. Je team heeft twee verschillende elementen. Tegenstanders mogen hetzelfde element kiezen met een andere familie.
+- Statusicoontjes tonen de resterende duur van effecten. De manabalk toont tijdelijke toeslagen. Bots gebruiken dezelfde keuzes en effecten.
+
 ## v1.40.3 — Bonuszetten en beurtwisseling in Prism Beasts
 
 - T-, L- en kruisvormen van minstens vijf tegels geven één bonuszet. Overlappende lijnen van hetzelfde type tellen samen als één combinatie.

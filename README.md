@@ -2,13 +2,9 @@
 
 Private, self-hosted minigameplatform voor vrienden, met realtime rooms, accounts, leaderboards en een installeerbare PWA.
 
-## Nieuw in versie 1.40.3
+## Nieuw in versie 1.41.0
 
-In Prism Beasts krijg je ook een bonuszet voor een T, L of kruis van minstens vijf tegels. Het bord blijft in kleur tot alle animaties van je laatste zet klaar zijn. Het dimt zodra je tegenstander aan de beurt komt.
-
-## Nieuw in versie 1.40.0
-
-Prism Beasts is een duel voor twee spelers. Kies om beurten je monsters, maak combinaties op een gedeeld bord en evolueer je team met berries. Speel online of tegen een NPC in vijf arena’s.
+Prism Beasts heeft nu zestien monsterfamilies. Filter op element en vergelijk de twee vormen van elk monster. Kies twee verschillende elementen voor je team. Tik tijdens een duel op een statusicoon om te zien hoe lang een effect nog duurt.
 
 ## Nieuw in versie 1.0.0
 

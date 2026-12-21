@@ -17,7 +17,7 @@ export function renderLobbyOptions({ room, container, E, socket, handleAck }) {
 function describe(skill) {
   return skill
     .map(
-      ({ type, amount, width, height }) =>
+      ({ type, amount, width, height, moves, turns, targets, chance, threshold }) =>
         ({
           damage: amount + ' schade',
           heal: '+' + amount + ' HP',
@@ -26,6 +26,38 @@ function describe(skill) {
               ? width + ' kolom' + (width === 1 ? '' : 'men') + ' wissen'
               : width + ' × ' + height + ' tegels wissen',
           convertTiles: amount + ' tegels naar Water',
+          tempo:
+            (amount > 0 ? '+1' : '−1') +
+            ' zet in ' +
+            (turns === 1 ? 'je volgende beurt' : 'je volgende ' + turns + ' beurten'),
+          block: 'Blokkeert mana voor één willekeurige vijand gedurende ' + moves + ' zetten',
+          steal:
+            'Steelt tot ' +
+            amount +
+            ' ' +
+            (amount === 1 ? 'berry' : 'berries') +
+            ' en ' +
+            amount +
+            ' mana van de vijand met de meeste mana',
+          berries: '+' + amount + (amount === 1 ? ' berry' : ' berries'),
+          regen: '+' + amount + ' HP aan het einde van ' + turns + ' eigen beurten, vanaf nu',
+          partner: '+' + amount + ' mana voor je andere monster',
+          slow: 'Tegenstander verliest één zet in de volgende beurt',
+          gather: 'Verzamelt ' + amount + ' willekeurige tegels',
+          tax:
+            '+' +
+            amount +
+            ' manakost voor ' +
+            (targets === 1 ? 'één willekeurige vijand' : 'beide vijanden') +
+            ' gedurende ' +
+            turns +
+            ' beurten',
+          curse: 'Tegenstander verliest ' + amount + ' HP per eigen aanval gedurende ' + turns + ' beurten',
+          echo:
+            chance * 100 +
+            '% kans op gratis herhaling bij je volgende beurtstart (100% bij ' +
+            threshold +
+            ' HP of minder)',
           drainMana: amount + ' mana wegnemen',
         })[type],
     )
@@ -132,21 +164,34 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
   shell.append(nav);
   const turn = g.players[g.turnIndex];
   let busy = false;
+
+  function manaCost(p, id) {
+    return g.families[id].cost + (p?.effects.find((e) => e.type === 'tax' && e.target === id)?.amount ?? 0);
+  }
+  function blocked(p, id) {
+    return p.effects.some((e) => e.type === 'block' && e.target === id);
+  }
   function info(id, owner) {
     const f = g.families[id],
       m = owner?.team.find((m) => m.id === id);
-    const items = [image('m' + id + Number(!!m?.evolved)), E('b', '', f.element + ' · ' + f.cost + ' mana')];
-    f.names.forEach((name, i) => items.push(E('p', '', name + ' — ' + describe(f.skills[i]))));
-    if (!owner && g.canAct)
+    const items = [E('b', '', f.element + ' · ' + manaCost(owner, id) + ' mana')];
+    f.names.forEach((name, i) => {
+      const stage = E('div', 'pb-stage');
+      const details = E('div');
+      details.append(E('b', '', name), E('p', '', describe(f.skills[i])));
+      stage.append(image('m' + id + i), details);
+      items.push(stage);
+    });
+    if (!owner && g.canAct && g.available.includes(id))
       items.push(button('Kies ' + f.names[0], () => action('pick', { id }), 'pb-primary'));
-    if (owner === g.players[me]) {
+    if (g.picks === 4 && owner === g.players[me]) {
       const cost = m.evolved ? 4 : (g.location.evolve ?? 4);
       const power = button(
         (m.evolved ? 'Boost +4 mana' : 'Evolueer') + ' · ' + cost + ' berries · 1 zet',
         () => action('power', { id }),
         'pb-primary',
       );
-      power.disabled = !g.canAct || owner.berries < cost || busy;
+      power.disabled = !g.canAct || owner.berries < cost || busy || (m.evolved && blocked(owner, id));
       items.push(power);
     }
     popup(f.names[Number(!!m?.evolved)], ...items);
@@ -161,19 +206,51 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
         (g.canAct ? 'Kies je monster' : turn.name + ' kiest') + ' · ' + (g.picks + 1) + '/4',
       ),
     );
-    g.families.forEach((f, id) => {
-      const owner = g.players.find((p) => p.team.some((m) => m.id === id));
-      const card = button('', () => info(id, owner), 'pb-choice');
-      card.style.setProperty('--color', colors[id]);
-      card.append(
-        image('m' + id + '0'),
-        E('b', '', f.names[0]),
-        E('span', '', f.element + ' · ' + f.cost + ' mana'),
-        E('small', '', owner ? (owner.id === room.meId ? 'Jouw team' : owner.name) : describe(f.skills[0])),
-      );
-      card.disabled = !!owner;
-      shell.append(card);
+
+    const filters = E('div', 'pb-filters'),
+      catalog = E('div', 'pb-catalog');
+    shell.append(filters, catalog);
+    function filter(tile) {
+      for (const btn of filters.children) btn.setAttribute('aria-pressed', Number(btn.dataset.tile) === tile);
+      catalog.replaceChildren();
+      for (const f of g.families) {
+        if (tile !== -1 && f.tile !== tile) continue;
+        const { id } = f;
+        const owner = g.players.find((p) => p.team.some((m) => m.id === id));
+        const card = button('', () => info(id, owner), 'pb-choice');
+        card.style.setProperty('--color', colors[f.tile]);
+        const symbol = image('t' + f.tile, f.element);
+        symbol.className = 'pb-symbol';
+        card.append(
+          symbol,
+          image('m' + id + '0'),
+          E('b', '', f.names[0]),
+          E('span', '', f.cost + ' mana'),
+          E(
+            'small',
+            '',
+            owner
+              ? owner.id === room.meId
+                ? 'Jouw team'
+                : owner.name
+              : !g.available.includes(id)
+                ? 'Zelfde element'
+                : f.skills.map((skill) => skill[0].amount).join(' → ') + ' schade',
+          ),
+        );
+        card.disabled = !g.available.includes(id);
+        catalog.append(card);
+      }
+      catalog.scrollTop = 0;
+    }
+    ['Alle', ...g.elements].forEach((name, i) => {
+      const btn = button(i ? '' : 'Alle', () => filter(i - 1));
+      btn.dataset.tile = i - 1;
+      btn.ariaLabel = name;
+      if (i) btn.append(image('t' + (i - 1)));
+      filters.append(btn);
     });
+    filter(-1);
     return;
   }
   let selected = null;
@@ -201,7 +278,7 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
       );
       monster.ariaLabel = g.families[id].element;
       monster.dataset.id = id;
-      monster.append(image('m' + id + '0'), bar('pb-mana', colors[id]));
+      monster.append(image('m' + id + '0'), bar('pb-mana', colors[g.families[id].tile]));
       row.append(monster);
     });
     const life = E('div', 'pb-life');
@@ -302,24 +379,88 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
     board.classList.toggle('pb-waiting', !view.gameOver && !view.canAct);
     for (const tile of tiles) tile.disabled = busy || !g.canAct;
   }
+
+  function paintEffects(p, row) {
+    row.querySelectorAll('.pb-effects').forEach((el) => el.remove());
+    const icons = {
+      block: ['🔒', 'Mana geblokkeerd'],
+      tax: ['↑', 'Hogere manakost'],
+      regen: ['✚', 'Herstel'],
+      curse: ['☠', 'Vloek'],
+      echo: ['↻', 'Herhaling'],
+      tempo: ['◆', 'Zetten'],
+      slow: ['−', 'Zetten'],
+    };
+    const groups = new Map();
+    for (const e of p.effects) {
+      const key = e.type + '-' + e.target;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(e);
+    }
+    const stacks = new Map();
+    for (const group of groups.values()) {
+      const { type, target, amount } = group[0];
+      const pos = p.team.findIndex((m) => m.id === target);
+      if (!stacks.has(pos)) {
+        const stack = E('div', 'pb-effects ' + ['pb-center', 'pb-left', 'pb-right'][pos + 1]);
+        stacks.set(pos, stack);
+        row.append(stack);
+      }
+      const [icon, title] = icons[type];
+      const badge = button(
+        type === 'tempo' && amount < 0 ? '−' : icon,
+        () => {
+          const lines = group.map((e) => {
+            const duration = e.moves
+              ? e.moves + (e.moves === 1 ? ' zet' : ' zetten')
+              : e.turns + (e.turns === 1 ? ' beurt' : ' beurten');
+            const detail = {
+              block: 'Geen mana-inname',
+              tax: 'Manakost +' + e.amount,
+              regen: '+' + e.amount + ' HP aan het einde van de beurt',
+              curse: '−' + e.amount + ' HP per eigen aanval',
+              echo: describe([e]),
+              tempo: (e.amount > 0 ? '+1' : '−1') + ' zet per beurt',
+              slow: '−1 zet per beurt',
+            }[type];
+            return E('p', '', detail + ' · nog ' + duration);
+          });
+          popup(
+            title,
+            E('b', '', pos < 0 ? p.name : g.families[target].names[Number(p.team[pos].evolved)]),
+            ...lines,
+          );
+        },
+        'pb-effect',
+      );
+      badge.ariaLabel = title;
+      badge.style.color = amount < 0 || ['curse', 'block', 'tax'].includes(type) ? '#ffa795' : '#92ffcc';
+      stacks.get(pos).append(badge);
+    }
+  }
   function paint(s) {
     s.players.forEach((p, index) => {
       function update(el, value, max, label) {
         el.firstChild.style.width = Math.min(100, (value / max) * 100) + '%';
         el.children[1].textContent = label;
       }
+      paintEffects(p, teams[index]);
       update(hp[index].firstChild, p.hp, p.maxHp, p.hp + ' HP');
       hp[index].lastChild.textContent =
         p.berries + '/' + (!p.team.every((m) => m.evolved) && p.berries < 4 ? (g.location.evolve ?? 4) : 4);
       p.team.forEach((m, k) => {
         const el = teams[index].children[k],
-          cost = g.families[m.id].cost;
+          cost = manaCost(p, m.id);
         const src = assets + 'm' + m.id + Number(m.evolved) + '.webp';
         if (el.firstChild.getAttribute('src') !== src) el.firstChild.src = src;
         update(el.lastChild, m.mana, cost, m.mana + '/' + cost);
         el.classList.toggle(
           'pb-ready',
-          index === me && !busy && g.canAct && p.berries >= (m.evolved ? 4 : (g.location.evolve ?? 4)),
+          index === me &&
+            !busy &&
+            g.canAct &&
+            !(m.evolved && blocked(p, m.id)) &&
+            p.berries >= (m.evolved ? 4 : (g.location.evolve ?? 4)),
         );
       });
     });
@@ -328,7 +469,7 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
       if (el.dataset.type === String(id)) return;
       el.dataset.type = id;
       el.style.setProperty('--color', colors[id]);
-      el.ariaLabel = g.families[id]?.element ?? (id === 5 ? 'Berries' : 'Prisma');
+      el.ariaLabel = g.elements[id] ?? (id === 5 ? 'Berries' : 'Prisma');
       el.replaceChildren(image('t' + id));
     });
     while (diamonds.childElementCount > s.moves) diamonds.lastChild.remove();
