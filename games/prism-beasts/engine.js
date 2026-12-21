@@ -14,9 +14,9 @@ function frame(game, event) {
     moves: game.moves,
   });
 }
-function clear(game, cells, energy = [], bonusMoves = 0) {
+function clear(game, cells, energy = [], bonusMoves = 0, matched = false) {
   const drops = refill(game.board, new Set(cells));
-  frame(game, { type: 'clear', cells, drops, energy, bonusMoves });
+  frame(game, { type: 'clear', cells, drops, energy, bonusMoves, matched });
 }
 function effect(game, e, source, free = false) {
   const me = game.players[game.turnIndex],
@@ -102,7 +102,7 @@ function collect(game, runs) {
     for (const i of cells) if (!claimed.has(i)) claimed.set(i, element);
   }
   award(me, claimed);
-  clear(game, [...claimed.keys()], [...claimed], bonusMoves);
+  clear(game, [...claimed.keys()], [...claimed], bonusMoves, true);
 }
 function award(me, claimed) {
   // Each cascade grants one batch per element, including intersecting runs only once.

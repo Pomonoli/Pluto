@@ -472,11 +472,10 @@ body.prism-active #mobileGameHeader {
   background: radial-gradient(#fff, #ffca14, #f30);
   border-radius: 70% 20% 60% 50%;
 }
-.pb-wave,
-.pb-quake {
-  width: 100px;
+.pb-wave {
+  width: 68px;
   height: 28px;
-  background: none;
+  background: linear-gradient(#d5faff99, transparent);
   border-top: 8px solid;
 }
 .pb-bolt {
@@ -504,4 +503,118 @@ body.prism-active #mobileGameHeader {
 .pb-still * {
   animation: none !important;
   transition: none !important;
+}
+.pb-clock {
+  font-variant-numeric: tabular-nums;
+  min-width: 3.2em;
+  text-align: center;
+  color: #b5edff;
+  background: #24405a;
+  border-radius: 1em;
+  padding: 0.2em 0.35em;
+}
+.pb-clock.pb-low {
+  color: #fff3bb;
+  background: #a03636;
+}
+.pb-urgent .pb-tile img {
+  animation: pb-warning 1s ease-in-out infinite;
+}
+@keyframes pb-warning {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+  12%,
+  24% {
+    transform: translateX(-0.6px) scale(1.035);
+  }
+  18%,
+  30% {
+    transform: translateX(0.6px) scale(1.035);
+  }
+  20% {
+    filter: brightness(1.17) drop-shadow(0 0 4px #ffcb62aa);
+  }
+}
+.pb-combo {
+  position: fixed;
+  z-index: 6;
+  pointer-events: none;
+  font-size: 1.55em;
+  font-weight: 950;
+  text-shadow:
+    0 2px 3px #051120,
+    1px -1px 3px #051120,
+    -1px -1px 3px #051120;
+}
+.pb-ember {
+  width: 7px;
+  height: 12px;
+  background: linear-gradient(#fff39a, #ff4214);
+  border-radius: 100% 0 70% 40%;
+}
+.pb-leaf {
+  width: 14px;
+  height: 8px;
+  background: linear-gradient(155deg, #d9ff87, currentColor 55%, #086c40);
+  border-radius: 100% 0;
+}
+.pb-drop {
+  width: 8px;
+  height: 11px;
+  background: radial-gradient(at 35% 25%, white, currentColor 58%);
+  border-radius: 0 60% 65% 60%;
+}
+.pb-arc {
+  height: 3px;
+  width: 18px;
+  background: #fffaba;
+}
+.pb-star {
+  width: 15px;
+  height: 15px;
+  background: #f9ddff;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+.pb-ring {
+  background: none;
+  border: 2px solid;
+  width: 30px;
+  height: 24px;
+}
+.pb-lightning {
+  position: fixed;
+  pointer-events: none;
+  z-index: 5;
+  height: 34px;
+  margin-top: -17px;
+  transform-origin: left center;
+  background: linear-gradient(#ffe324, #ffffda, #ffdf13);
+  clip-path: polygon(
+    0 46%,
+    24% 5%,
+    22% 52%,
+    46% 20%,
+    45% 78%,
+    72% 3%,
+    71% 64%,
+    100% 50%,
+    68% 89%,
+    69% 34%,
+    42% 100%,
+    43% 43%,
+    19% 73%,
+    20% 28%,
+    0 58%
+  );
+}
+.pb-quake {
+  width: 46px;
+  height: 38px;
+  border: 0;
+  border-radius: 4px;
+  background: linear-gradient(125deg, #d5fd61, #39af35 50%, #156451 51%);
+  clip-path: polygon(50% 0, 100% 45%, 70% 100%, 25% 94%, 0 40%);
 }

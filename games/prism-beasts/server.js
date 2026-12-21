@@ -2,13 +2,19 @@ const { status } = require('./effects');
 const { random, moves, countBonuses, swap, playable, shuffle } = require('./board');
 const { arenas, families, elements } = require('./catalog');
 const { cost, frame, effect, resolve, startTurn, finishMove } = require('./engine');
-function normalizeRoomOptions({ arena } = {}) {
+const durations = [0, 30, 10, 15, 45, 60];
+function normalizeRoomOptions({ arena, moveSeconds } = {}) {
   const choices = arenas.map((a) => a.name);
-  return { arena: choices.includes(arena) ? arena : 'Random', choices };
+  return {
+    arena: choices.includes(arena) ? arena : 'Random',
+    choices,
+    moveSeconds: durations.includes(moveSeconds) ? moveSeconds : 0,
+    durations,
+  };
 }
 function createGame(players, options) {
   if (players.length !== 2) throw Error('Prism Beasts vereist twee spelers.');
-  const choice = normalizeRoomOptions(options).arena;
+  const { arena: choice, moveSeconds } = normalizeRoomOptions(options);
   const first = random(2);
   return {
     gameKey: 'prism-beasts',
@@ -17,6 +23,9 @@ function createGame(players, options) {
       const hp = i === first ? 80 : 85;
       return { id, name, isNpc: !!isNpc, hp, maxHp: hp, berries: 0, movesPlayed: 0, effects: [], team: [] };
     }),
+    moveSeconds,
+    deadline: null,
+    awaitingPlayback: false,
     first,
     turnIndex: first,
     picks: 0,
@@ -40,7 +49,27 @@ function available(game) {
     )
     .map((f) => f.id);
 }
-function play(game, action, data) {
+// The active client releases the clock when its animation queue drains.
+// Bound the wait by the actual event list in case that client goes offline.
+function schedule(game, now) {
+  game.revision++;
+  game.deadline = null;
+  game.awaitingPlayback = false;
+  const playbackMs = game.events.reduce(
+    (ms, event) =>
+      ms + (event.type === 'clear' ? 800 : event.type === 'swap' ? 180 : 500) + (event.bonusMoves ?? 0) * 560,
+    0,
+  );
+  game.nextNpcAt = now + Math.max(850, playbackMs);
+  if (!game.moveSeconds || game.picks < 4 || game.gameOver || game.players[game.turnIndex].isNpc) return;
+  let grace = 0;
+  if (game.events.length) {
+    game.awaitingPlayback = true;
+    grace = 1500 + playbackMs;
+  }
+  game.deadline = now + grace + game.moveSeconds * 1000;
+}
+function play(game, action, data, now = Date.now()) {
   const player = game.players[game.turnIndex];
   const { id, a, b } = data ?? {};
   if (game.picks < 4) {
@@ -76,17 +105,37 @@ function play(game, action, data) {
     resolve(game);
     if (!game.gameOver) finishMove(game);
   }
-  game.revision++;
-  game.nextNpcAt = Date.now() + Math.min(3600, 850 + game.events.length * 195);
+  schedule(game, now);
 }
 function handleAction(game, playerId, action, data) {
   const player = game.players[game.turnIndex];
   if (game.gameOver || player.id !== playerId || player.isNpc) throw Error('Je bent niet aan de beurt.');
-  play(game, action, data);
+  const now = Date.now();
+  if (game.deadline !== null) {
+    if (data?.revision !== game.revision || now >= game.deadline) throw Error('Deze zet is verlopen.');
+    if (action === 'ready' && game.awaitingPlayback) {
+      game.awaitingPlayback = false;
+      game.deadline = Math.min(game.deadline, now + game.moveSeconds * 1000);
+      return;
+    }
+    if (game.awaitingPlayback && now < game.deadline - game.moveSeconds * 1000)
+      throw Error('De animatie loopt nog.');
+  }
+  play(game, action, data, now);
 }
 function tick(game, now = Date.now()) {
   const p = game.players[game.turnIndex];
-  if (game.gameOver || !p.isNpc || now < game.nextNpcAt) return false;
+  if (game.gameOver) return false;
+  if (!p.isNpc) {
+    if (game.deadline === null || now < game.deadline) return false;
+    game.events = [];
+    game.moves--;
+    p.movesPlayed++;
+    finishMove(game);
+    schedule(game, now);
+    return true;
+  }
+  if (now < game.nextNpcAt) return false;
   if (game.picks < 4) {
     const ids = available(game);
     play(game, 'pick', { id: ids[random(ids.length)] });
@@ -120,10 +169,11 @@ function tick(game, now = Date.now()) {
   return true;
 }
 function serialize(game, requesterId, connected) {
-  const { nextNpcAt, ...state } = game;
+  const { nextNpcAt, deadline, ...state } = game;
   const active = state.players[state.turnIndex];
   return {
     ...state,
+    remainingMs: deadline === null ? null : Math.max(0, deadline - Date.now()),
     kind: game.gameKey,
     families,
     elements,

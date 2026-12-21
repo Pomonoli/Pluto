@@ -933,6 +933,11 @@ const RELEASES = [
     features:['Prism Beasts heeft elf nieuwe monsterfamilies met elk twee vormen. Probeer hun aanvallen ook tegen bots.',
       'Filter de zestien families op element en vergelijk beide vormen. Kies twee verschillende elementen. Je tegenstander mag hetzelfde element kiezen met een andere familie.'],
     improvements:['Tik op de statusicoontjes in Prism Beasts voor de resterende duur. Tijdelijke manakosten staan in de manabalk.']
+  },
+  {
+    version:'1.42.0',
+    features:['In Prism Beasts kan de host een timer per zet instellen. Na de animaties krijg je de volledige tijd. De laatste vijf seconden krijg je een waarschuwing. Bij nul vervalt één zet.'],
+    improvements:['Elk element in Prism Beasts heeft eigen aanvalsgeluiden en effecten. Tegels veren licht terug bij het landen en bij cascades zie en hoor je de combo groeien.']
   }
 ];
 

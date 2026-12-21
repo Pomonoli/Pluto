@@ -1,3 +1,4 @@
+import { gameAudio } from './audio.js';
 import { animateTurn } from './motion.js';
 export const roomOptions = { bodyClass: 'prism-active' };
 export const isWinner = ({ game, myId }) => game.winnerId === myId;
@@ -12,7 +13,16 @@ export function renderLobbyOptions({ room, container, E, socket, handleAck }) {
   select.disabled = !room.isHost;
   select.onchange = () => socket.emit('room:setOptions', { arena: select.value }, handleAck);
   label.append(select);
-  container.append(label);
+  const timer = E('label', 'pb-lobby', 'Tijd per zet');
+  const duration = E('select');
+  for (const seconds of room.gameOptions.durations)
+    duration.append(new Option(seconds ? seconds + ' seconden' : 'Uit', seconds));
+  duration.value = room.gameOptions.moveSeconds;
+  duration.disabled = !room.isHost;
+  duration.onchange = () =>
+    socket.emit('room:setOptions', { moveSeconds: Number(duration.value) }, handleAck);
+  timer.append(duration);
+  container.append(label, timer);
 }
 function describe(skill) {
   return skill
@@ -79,6 +89,7 @@ export function render(api) {
     playback = { room: room.id, bonuses: [] };
   }
   const session = playback;
+  session.endsAt = game.remainingMs == null ? null : performance.now() + game.remainingMs;
   if (session.game?.revision === game.revision) return;
   const previous = session.game?.revision + 1 === game.revision ? session.game : null;
   session.game = game;
@@ -97,6 +108,7 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
   const reduced = () =>
     localStorage.getItem('pb-motion') === 'off' ||
     (localStorage.getItem('pb-motion') === null && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const audio = gameAudio(state);
   const root = E('div', 'pb-root');
   root.classList.toggle('pb-still', reduced());
   root.style.setProperty('--scene', 'url(' + assets + 'a' + g.arena + '.webp?v=2)');
@@ -188,7 +200,7 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
       const cost = m.evolved ? 4 : (g.location.evolve ?? 4);
       const power = button(
         (m.evolved ? 'Boost +4 mana' : 'Evolueer') + ' · ' + cost + ' berries · 1 zet',
-        () => action('power', { id }),
+        () => action('power', { id, revision: g.revision }),
         'pb-primary',
       );
       power.disabled = !g.canAct || owner.berries < cost || busy || (m.evolved && blocked(owner, id));
@@ -298,7 +310,34 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
   map.innerHTML =
     '<svg width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2 5 10 2 18 5 26 2V19L18 22 10 19 2 22ZM10 2V19M18 5V22"/></svg>';
   status.setAttribute('role', 'status');
-  strip.append(diamonds, status, map);
+  const clock = E('span', 'pb-clock');
+  clock.setAttribute('role', 'timer');
+  strip.append(diamonds, status);
+  if (g.remainingMs != null) {
+    clock.textContent = 'Ⅱ';
+    strip.append(clock);
+  }
+  strip.append(map);
+  function startClock() {
+    if (g.remainingMs == null || session.game !== g || !root.isConnected) return;
+    if (g.canAct && g.awaitingPlayback) action('ready', { revision: g.revision });
+    let last;
+    function update() {
+      if (session.game !== g || session !== playback || !root.isConnected) return;
+      const remaining = session.endsAt - performance.now();
+      const left = Math.max(0, Math.min(g.moveSeconds, Math.ceil(remaining / 1000)));
+      if (last !== left) {
+        last = left;
+        clock.textContent = left + 's';
+        clock.classList.toggle('pb-low', left <= 5);
+        board.classList.toggle('pb-urgent', g.canAct && left <= 5 && left > 0);
+        if (g.canAct && left <= 5 && left > 0) audio.warning(left);
+      }
+      if (left > 0) setTimeout(update, 100);
+      else if (g.canAct) setTurn(g, true);
+    }
+    update();
+  }
   session.status = status;
   session.diamonds = diamonds;
 
@@ -343,11 +382,13 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
     select(null);
     if (!socket.connected) return;
     busy = true;
-    socket.timeout(4000).emit('game:action', { action: 'swap', data: { a, b } }, (err, result) => {
-      if (!root.isConnected) return;
-      busy = false;
-      if (err || !result?.ok) handleAck(result || { ok: false, error: 'Verbinding onderbroken.' });
-    });
+    socket
+      .timeout(4000)
+      .emit('game:action', { action: 'swap', data: { a, b, revision: g.revision } }, (err, result) => {
+        if (!root.isConnected) return;
+        busy = false;
+        if (err || !result?.ok) handleAck(result || { ok: false, error: 'Verbinding onderbroken.' });
+      });
   }
   for (let i = 0; i < 35; i++) {
     const tile = button(
@@ -490,11 +531,12 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
   if (replay) {
     setTurn(previous, true);
     paint(previous);
-    return animateTurn({ root, previous, g, tiles, hp, teams, paint, sound, colors, queueBonuses })
+    return animateTurn({ root, previous, g, tiles, hp, teams, paint, sound, audio, colors, queueBonuses })
       .then(() => session.bonusesDone)
       .finally(() => {
         setTurn(g, false);
         paint(g);
+        startClock();
       });
   }
   setTurn(g, false);
@@ -503,4 +545,13 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
     sound('card');
     g.events.forEach(queueBonuses);
   }
+  if (g.remainingMs != null && session.bonuses.length) {
+    setTurn(g, true);
+    return session.bonusesDone.then(() => {
+      setTurn(g, false);
+      paint(g);
+      startClock();
+    });
+  }
+  startClock();
 }

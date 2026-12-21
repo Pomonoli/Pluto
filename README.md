@@ -2,9 +2,9 @@
 
 Private, self-hosted minigameplatform voor vrienden, met realtime rooms, accounts, leaderboards en een installeerbare PWA.
 
-## Nieuw in versie 1.41.0
+## Nieuw in versie 1.42.0
 
-Prism Beasts heeft nu zestien monsterfamilies. Filter op element en vergelijk de twee vormen van elk monster. Kies twee verschillende elementen voor je team. Tik tijdens een duel op een statusicoon om te zien hoe lang een effect nog duurt.
+In Prism Beasts kun je in de lobby een tijdslimiet per zet kiezen. De timer wacht tot de animaties klaar zijn. Elk element heeft eigen aanvalsgeluiden en effecten. Bij opeenvolgende matches zie en hoor je de combo groeien.
 
 ## Nieuw in versie 1.0.0
 

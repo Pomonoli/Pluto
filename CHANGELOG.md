@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.42.0 — Aanvallen, combo’s en een timer per zet in Prism Beasts
+
+- De host kan een tijdslimiet per zet kiezen. De timer wacht op animaties, waarschuwt de laatste vijf seconden en laat bij nul één zet vervallen.
+- Elk element heeft eigen aanvalsgeluiden en deeltjes. Bij krachtige treffers trilt het scherm kort.
+- Tegels lichten op voor ze verdwijnen en veren bij het landen licht terug. Korte pauzes, een teller en oplopende tonen maken cascades beter te volgen.
+
 ## v1.41.0 — Elf nieuwe monsterfamilies in Prism Beasts
 
 - Alle zestien families zijn direct beschikbaar. De elf nieuwe families hebben elk twee illustraties en eigen vaardigheden, van manadiefstal tot een gratis herhaalaanval.

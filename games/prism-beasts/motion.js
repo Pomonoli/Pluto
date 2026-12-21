@@ -1,5 +1,6 @@
+import { strike, impact, combo } from './particles.js';
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-function fly(root, source, target, color, kind = 'spark') {
+function fly(root, source, target, color, kind = 'spark', duration = 315) {
   const a = source.getBoundingClientRect(),
     b = target.getBoundingClientRect();
   const el = document.createElement('i');
@@ -20,7 +21,7 @@ function fly(root, source, target, color, kind = 'spark') {
           'px)) scale(1.3)',
       },
     ],
-    315,
+    duration,
   ).onfinish = () => el.remove();
 }
 export async function animateTurn({
@@ -32,14 +33,17 @@ export async function animateTurn({
   teams,
   paint,
   sound,
+  audio,
   colors,
   queueBonuses,
 }) {
   let before = previous;
-  const speed = 1.5 * Math.min(1, 10 / g.events.length);
+  let chain = 0;
+  const speed = 1.5 * Math.max(0.72, Math.min(1, 10 / g.events.length));
   for (const event of g.events) {
     if (!root.isConnected) return;
     const { type, a, b, cells, id, actor } = event;
+    if (before.actor !== undefined && before.actor !== actor) chain = 0;
     const element = g.families[id]?.tile;
     const beast = (i, side = actor) => teams[side].querySelector('[data-id="' + i + '"]');
     const flash = [
@@ -73,11 +77,37 @@ export async function animateTurn({
       await wait(120 * speed);
       for (const animation of swaps) animation.cancel();
     } else if (type === 'clear') {
-      sound('score');
+      if (event.matched) {
+        if (chain) await wait(58 * speed);
+        chain++;
+        const intensity = Math.min(8, chain + Math.floor((cells.length - 3) / 2));
+        audio.match(intensity);
+        if (chain > 1)
+          combo(root, tiles[cells[Math.floor(cells.length / 2)]], chain, chain > 3 ? '#ffe269' : '#e6ffff');
+        for (const i of cells)
+          tiles[i].firstChild.animate(
+            [
+              { transform: 'scale(1)' },
+              { transform: 'scale(.91)', offset: 0.32 },
+              {
+                transform: 'scale(1.16)',
+                filter: 'brightness(1.6) drop-shadow(0 0 ' + (3 + intensity) + 'px var(--color))',
+              },
+            ],
+            85 * speed,
+          );
+        await wait(85 * speed);
+      }
+      const shrink = [];
       for (const i of cells) {
-        tiles[i].firstChild.animate(
-          [{ transform: 'scale(1)' }, { filter: 'brightness(2)' }, { transform: 'scale(0)' }],
-          135 * speed,
+        shrink.push(
+          tiles[i].firstChild.animate(
+            [
+              { transform: event.matched ? 'scale(1.16)' : 'scale(1)', filter: 'brightness(1.7)' },
+              { transform: 'scale(0)', opacity: 0 },
+            ],
+            { duration: 88 * speed, fill: 'forwards', easing: 'ease-in' },
+          ),
         );
         if (before.type === 'attack' && g.families[before.id].tile === 3)
           fly(root, beast(before.id), tiles[i], colors[3], 'bolt');
@@ -89,7 +119,8 @@ export async function animateTurn({
         const target = element === 5 ? hp[actor].lastChild : receiver && beast(receiver.id).lastChild;
         if (target) fly(root, tiles[i], target, colors[element]);
       }
-      await wait(135 * speed);
+      await wait(88 * speed);
+      for (const animation of shrink) animation.cancel();
     } else if (type === 'attack') {
       const transform = [
         'translateY(-14%) rotate(9deg)',
@@ -100,7 +131,16 @@ export async function animateTurn({
       ][element];
       beast(id).animate([{ transform: 'none' }, { transform }, { transform: 'none' }], 210 * speed);
       await wait(85 * speed);
-      fly(root, beast(id), hp[1 - actor], colors[element], ['fire', 'quake', 'wave', 'bolt', 'ray'][element]);
+      const target = hp[1 - actor],
+        color = colors[element];
+      const monster = event.players[actor].team.find((m) => m.id === id);
+      const damage = g.families[id].skills[Number(monster.evolved)][0].amount;
+      const strong = damage >= 20 || chain >= 3;
+      const travel = 165 * speed;
+      audio.attack(element);
+      strike(root, beast(id), target, element, color, travel);
+      if (element !== 3)
+        fly(root, beast(id), target, color, ['fire', 'quake', 'wave', 'bolt', 'ray'][element], travel);
       if (g.families[id].skills[0].some((e) => e.type === 'drainMana'))
         for (const m of teams[1 - actor].querySelectorAll('.pb-monster'))
           fly(root, m.lastChild, beast(id), colors[element], 'ray');
@@ -109,7 +149,9 @@ export async function animateTurn({
           [{ boxShadow: '0 0 24px #56ff92', background: '#0f9055' }, { boxShadow: 'none' }],
           420 * speed,
         );
-      sound('score');
+      await wait(travel);
+      impact(root, target, element, color, strong);
+      audio.impact(strong);
     } else if (type === 'hit') {
       const foe = 1 - actor;
       for (const action of event.actions) {
@@ -176,18 +218,29 @@ export async function animateTurn({
       n.className = 'pb-number';
       n.style.color = delta > 0 ? '#84ff99' : '#ffb3a5';
       hp[i].firstChild.appendChild(n);
-      n.animate([{ opacity: 1 }, { transform: 'translateY(-30px)', opacity: 0 }], 1200).onfinish = () =>
+      n.animate([{ opacity: 1 }, { transform: 'translateY(-30px)', opacity: 0 }], 760).onfinish = () =>
         n.remove();
     });
-    if (type === 'clear')
-      for (const [i, d] of event.drops)
-        tiles[i].animate([{ transform: 'translateY(-' + 100 * d + '%)' }, { transform: 'none' }], {
-          duration: 160 * speed,
-          easing: 'ease-out',
-        });
+    if (type === 'clear') {
+      let landing = 0;
+      for (const [i, d] of event.drops) {
+        const duration = (182 + 11 * d) * speed;
+        landing = Math.max(landing, duration);
+        tiles[i].animate(
+          [
+            { transform: 'translateY(-' + 100 * d + '%)', easing: 'cubic-bezier(.36,.02,.78,.45)' },
+            { transform: 'translateY(2%) scaleY(.95)', offset: 0.79, easing: 'ease-out' },
+            { transform: 'translateY(-4%)', offset: 0.9, easing: 'ease-in' },
+            { transform: 'none' },
+          ],
+          duration,
+        );
+      }
+      await wait(landing);
+    }
     if (type === 'convert') for (const i of cells) tiles[i].animate(flash, 260 * speed);
     before = event;
-    if (type !== 'swap' && type !== 'hit') await wait(175 * speed);
+    if (!['swap', 'hit', 'clear', 'attack'].includes(type)) await wait(175 * speed);
   }
 
   // Flying energy, damage numbers and bar transitions can outlive the event
