@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.40.0 — Prism Beasts
+
+- Speel een duel tegen een andere speler of NPC met vijf monsterfamilies, evoluties en automatische aanvallen.
+- Kies een van vijf arena’s of laat de host de keuze aan het toeval overlaten.
+- Wissel tegels met tikken of vegen en pas geluid en animaties aan tijdens het gevecht.
+
 ## v1.39.2 — Cycclupgrade
 
 - Cycclupgrade

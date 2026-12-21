@@ -298,3 +298,30 @@ test('kruisje wist alleen eigen hervatrecht, bewaart spelposities en verwijdert 
   invoke(other,'room:leave');invoke(other,'room:close',{roomId:room.id,token:'bbbbbbbbbbbbbbbb'});
   assert.equal(runtime.rooms.has(room.id),false);
 });
+
+test('Prism Beasts deelt draft, arena en bord en hervat een duel na reconnect',()=>{
+  const {runtime,makeSocket,events}=harness();
+  const host=makeSocket('host'),guest=makeSocket('guest');
+  const {roomId}=invoke(host,'room:create',{gameKey:'prism-beasts',name:'Ada',token:'aaaaaaaaaaaaaaaa'});
+  const join={name:'Bo',token:'bbbbbbbbbbbbbbbb',roomId};
+  assert.ok(invoke(guest,'room:join',join).ok);
+  assert.equal(invoke(guest,'room:setOptions',{arena:'Coral Coast'}).ok,false);
+  assert.ok(invoke(host,'room:setOptions',{arena:'Astral Ruins'}).ok);
+  assert.ok(invoke(host,'room:start').ok);
+  const game=runtime.rooms.get(roomId).gameState;
+  const clients=[host,guest];
+  for(let id=0;id<4;id++){
+    assert.ok(invoke(clients[game.turnIndex],'game:action',{action:'pick',data:{id}}).ok);
+  }
+  const move=require('../games/prism-beasts/board').moves(game.board)[0];
+  assert.ok(invoke(clients[game.turnIndex],'game:action',{action:'swap',data:move}).ok);
+  const snapshot=structuredClone(game);
+  invoke(guest,'room:leave');
+  const resumed=makeSocket('back');
+  assert.ok(invoke(resumed,'room:join',join).resumed);
+  const view=events.findLast(e=>e.id==='back'&&e.event==='room:state').payload.gameState;
+  assert.equal(view.location.name,'Astral Ruins');
+  assert.deepEqual(view.board,snapshot.board);
+  assert.equal(view.moves,snapshot.moves);
+  assert.deepEqual(view.players.map(p=>p.team),snapshot.players.map(p=>p.team));
+});

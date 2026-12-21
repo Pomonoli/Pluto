@@ -905,6 +905,11 @@ const RELEASES = [
     improvements:[
       "Cycclupgrade"
     ]
+  },
+  {
+    version:'1.40.0',
+    games:['Prism Beasts'],
+    features:['Prism Beasts biedt vijf arena’s. Kies zelf of speel in een willekeurige arena. Via de drie puntjes kun je animaties beperken.']
   }
 ];
 

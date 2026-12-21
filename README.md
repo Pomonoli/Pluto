@@ -2,13 +2,9 @@
 
 Private, self-hosted minigameplatform voor vrienden, met realtime rooms, accounts, leaderboards en een installeerbare PWA.
 
-## Nieuw in versie 1.39.2
+## Nieuw in versie 1.40.0
 
-Cycclupgrade
-
-## Nieuw in versie 1.39.0
-
-CycClub-koersen zijn interactiever: elke renner heeft een groene (uithouding) en rode (explosiviteit) energiebalk, knechten kunnen de kopman beschermen of een lead-out geven, Val aan krijgt een inzet met ontploffingsrisico, de koersradio kondigt aanvallers aan die je kunt volgen, je positie in de groep telt mee en gebeurtenissen onderweg (zijwind, lekke band, valpartij, bevoorrading, rugwind) vragen om een keuze. Klassementen tonen de leider met een echte totaaltijd en de rest met +achterstand, en het leaderboard toont per speler de gewonnen truien. Nieuw is ook het Team-Tactics-deck: tien tactiekkaarten die je in de shop activeert, upgradet en koopt en in koers per segment speelt — een podium of leiderstrui geeft ze terug.
+Prism Beasts is een duel voor twee spelers. Kies om beurten je monsters, maak combinaties op een gedeeld bord en evolueer je team met berries. Speel online of tegen een NPC in vijf arena’s.
 
 ## Nieuw in versie 1.0.0
 
@@ -38,6 +34,7 @@ Alle games zijn ondergebracht in zelfstandige modules onder `games/`. Iedere gam
 | Minigolf | 1-4 | Ja |
 | Pesten | 2-4 | Ja |
 | Presidenten | 3-4 | Ja |
+| Prism Beasts | 2 | Ja |
 | Quoridor | 2-4 | Ja |
 | Santorini | 2-4 | Ja |
 | Solitaire | 1 | Niet van toepassing |
