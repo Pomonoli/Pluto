@@ -206,7 +206,45 @@ body.prism-active #mobileGameHeader {
   height: 0.9em;
   rotate: 45deg;
   background: conic-gradient(#fffbaa, #ffb500, #ff8400, #ffe04d, #fffbaa);
-  animation: pb-pop 0.405s;
+}
+.pb-gems .pb-earned {
+  animation: pb-pop 0.48s ease-out;
+  box-shadow: 0 0 10px #ffdc52;
+}
+.pb-turn b:has(.pb-extra) {
+  overflow: visible;
+}
+.pb-turn b:has(.pb-extra) .pb-turn-text {
+  display: none;
+}
+.pb-extra {
+  display: block;
+  pointer-events: none;
+  color: #ffea65;
+  font-weight: 950;
+  letter-spacing: 0.03em;
+  text-shadow:
+    0 1px 3px #000,
+    0 0 10px #ffbb0066;
+  animation: pb-extra 560ms ease-out both;
+}
+@keyframes pb-extra {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.8);
+  }
+  24% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  75% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
 }
 .pb-board {
   display: grid;

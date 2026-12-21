@@ -44,7 +44,7 @@ export function render(api) {
     !els.gameStage.contains(playback.root) ||
     game.revision < playback.game.revision
   ) {
-    playback = { room: room.id };
+    playback = { room: room.id, bonuses: [] };
   }
   const session = playback;
   if (session.game?.revision === game.revision) return;
@@ -53,13 +53,13 @@ export function render(api) {
   function show() {
     if (playback !== session) return;
     els.gameStage.replaceChildren();
-    const animation = draw(api, previous);
+    const animation = draw(api, previous, session);
     session.root = els.gameStage.firstChild;
     return animation;
   }
   session.pending = session.pending ? session.pending.then(show) : show();
 }
-function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }, previous) {
+function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }, previous, session) {
   const me = g.players.findIndex((p) => p.id === room.meId),
     other = 1 - me;
   const reduced = () =>
@@ -208,11 +208,42 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
   const strip = E('div', 'pb-turn'),
     diamonds = E('div', 'pb-gems'),
     status = E('b');
+  const turnText = E('span', 'pb-turn-text');
+  status.append(turnText);
   const map = button('', () => popup(g.location.name, E('p', '', g.location.info)));
   map.ariaLabel = 'Arenakaart';
   map.innerHTML =
     '<svg width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2 5 10 2 18 5 26 2V19L18 22 10 19 2 22ZM10 2V19M18 5V22"/></svg>';
+  status.setAttribute('role', 'status');
   strip.append(diamonds, status, map);
+  session.status = status;
+  session.diamonds = diamonds;
+
+  // Keep the bonus queue independent of move playback and the input lock.
+  function showBonus() {
+    if (session !== playback || !session.status.isConnected || !session.bonuses.length) return;
+    const index = session.bonuses[0];
+    const gem = session.diamonds.children[index] ?? session.diamonds.lastChild;
+    gem?.classList.add('pb-earned');
+    const label = E('span', 'pb-extra', 'EXTRA MOVE!');
+    session.status.append(label);
+    session.label = label;
+    if (!state.soundMuted) sound('bonus');
+    setTimeout(() => {
+      label.remove();
+      gem?.classList.remove('pb-earned');
+      session.label = null;
+      session.bonuses.shift();
+      showBonus();
+    }, 560);
+  }
+  function queueBonuses(event) {
+    if (!event.bonusMoves) return;
+    const idle = !session.bonuses.length;
+    for (let i = event.moves - event.bonusMoves; i < event.moves; i++) session.bonuses.push(i);
+    if (idle) showBonus();
+  }
+  if (session.label) status.append(session.label);
   const board = E('div', 'pb-board');
   board.classList.toggle('pb-waiting', !g.gameOver && !g.canAct);
   shell.append(strip, board);
@@ -296,7 +327,7 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
     while (diamonds.childElementCount < s.moves) diamonds.append(E('i'));
     diamonds.style.fontSize = Math.min(1, 5 / Math.max(1, s.moves)) + 'em';
     diamonds.ariaLabel = s.moves + ' zetten';
-    status.textContent = g.gameOver
+    turnText.textContent = g.gameOver
       ? g.resultText
       : busy
         ? 'Combinatie…'
@@ -308,9 +339,14 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
   busy = !!replay;
   paint(replay ? previous : g);
   if (replay)
-    return animateTurn({ root, previous, g, tiles, hp, teams, paint, sound, colors }).finally(() => {
-      busy = false;
-      paint(g);
-    });
-  else if (previous && g.events.length) sound('card');
+    return animateTurn({ root, previous, g, tiles, hp, teams, paint, sound, colors, queueBonuses }).finally(
+      () => {
+        busy = false;
+        paint(g);
+      },
+    );
+  if (previous && g.events.length) {
+    sound('card');
+    g.events.forEach(queueBonuses);
+  }
 }

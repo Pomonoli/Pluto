@@ -1,5 +1,5 @@
-import { createGameUi } from './js/game-ui.js?v=1.40.1';
-import { createScreenWakeLock } from './js/screen-wake-lock.js?v=1.40.1';
+import { createGameUi } from './js/game-ui.js?v=1.40.2';
+import { createScreenWakeLock } from './js/screen-wake-lock.js?v=1.40.2';
 const socket = window.io();
 const screenWakeLock = createScreenWakeLock({ navigator, document, window });
   const $ = (id) => document.getElementById(id);
@@ -292,6 +292,7 @@ const screenWakeLock = createScreenWakeLock({ navigator, document, window });
     if(kind==='card')tone(430,.045,.025,'triangle');
     else if(kind==='turn'){tone(660,.06,.04,'sine');tone(880,.07,.035,'sine',.07)}
     else if(kind==='score'){tone(720,.055,.035,'triangle');tone(920,.07,.03,'triangle',.06)}
+    else if(kind==='bonus'){tone(988,.075,.022,'sine');tone(1319,.12,.018,'sine',.065)}
     else if(kind==='win'){tone(523,.08,.045,'sine');tone(659,.08,.04,'sine',.09);tone(784,.13,.04,'sine',.18)}
     else if(kind==='lose')tone(330,.12,.035,'sine');
   }
@@ -681,7 +682,7 @@ const screenWakeLock = createScreenWakeLock({ navigator, document, window });
   if('serviceWorker' in navigator) {
     window.addEventListener('load', async () => {
       try {
-        const registration = await navigator.serviceWorker.register('/service-worker.js?v=1.40.1', {
+        const registration = await navigator.serviceWorker.register('/service-worker.js?v=1.40.2', {
           updateViaCache:'none'
         });
         await registration.update();

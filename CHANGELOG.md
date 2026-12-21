@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.40.2 — Bonuszetten in Prism Beasts
+
+- Elke verdiende zet krijgt een eigen melding, gele diamant en optionele klank, ook bij kruisende matches en cascades. De melding houdt het spel niet op.
+
 ## v1.40.1 — Tactische wissels in Prism Beasts
 
 - Elke horizontale of verticale wissel tussen buren blijft staan en kost één zet. Het bord blijft ook zonder directe matches behouden.

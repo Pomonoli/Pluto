@@ -918,6 +918,10 @@ const RELEASES = [
       'Volle mana activeert direct een aanval. Het overschot vervalt en volgende cascades laden de balk opnieuw op.',
       'De animaties duren langer en tijdens de beurt van je tegenstander dimt en vergrendelt het bord.'
     ]
+  },
+  {
+    version:'1.40.2',
+    improvements:['In Prism Beasts zie je bij elke bonuszet EXTRA MOVE! en een oplichtende gele diamant. Met geluid aan hoor je ook een korte toon.']
   }
 ];
 

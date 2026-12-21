@@ -23,7 +23,18 @@ function fly(root, source, target, color, kind = 'spark') {
     315,
   ).onfinish = () => el.remove();
 }
-export async function animateTurn({ root, previous, g, tiles, hp, teams, paint, sound, colors }) {
+export async function animateTurn({
+  root,
+  previous,
+  g,
+  tiles,
+  hp,
+  teams,
+  paint,
+  sound,
+  colors,
+  queueBonuses,
+}) {
   let before = previous;
   const speed = 1.5 * Math.min(1, 10 / g.events.length);
   for (const event of g.events) {
@@ -99,6 +110,7 @@ export async function animateTurn({ root, previous, g, tiles, hp, teams, paint, 
       sound('turn');
     }
     paint(event);
+    queueBonuses(event);
     event.players.forEach((p, i) => {
       const delta = p.hp - before.players[i].hp;
       if (!delta) return;

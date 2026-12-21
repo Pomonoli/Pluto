@@ -2,9 +2,9 @@
 
 Private, self-hosted minigameplatform voor vrienden, met realtime rooms, accounts, leaderboards en een installeerbare PWA.
 
-## Nieuw in versie 1.40.1
+## Nieuw in versie 1.40.2
 
-In Prism Beasts kost elke aangrenzende wissel één zet, ook zonder match. Zo kun je combinaties voorbereiden. De animaties duren langer, het bord dimt tijdens de beurt van je tegenstander en overtollige mana vervalt bij een aanval.
+In Prism Beasts zie je bij elke bonuszet **EXTRA MOVE!** en een oplichtende gele diamant. Met geluid aan hoor je ook een korte toon. Je kunt ondertussen doorspelen.
 
 ## Nieuw in versie 1.40.0
 

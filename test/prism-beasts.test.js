@@ -137,6 +137,7 @@ test('twee kruisende runs geven twee zetten, zeven tegels en twee Ember-treffers
   resolve(g);
   const first = g.events[0];
   assert.equal(first.moves, 4);
+  assert.equal(first.bonusMoves, 2);
   assert.equal(first.cells.length, 7);
   assert.equal(first.players[g.first].team[0].mana, 7);
   assert.equal(first.players[1 - g.first].hp, 75);
@@ -154,6 +155,7 @@ test('cascades lossen automatisch op en leveren ook bonuszetten op', (t) => {
     resolve(g);
     const clears = g.events.filter((e) => e.type === 'clear');
     if (clears.length > 1 && clears[1].moves > clears[0].moves) {
+      assert.equal(clears[1].bonusMoves, clears[1].moves - clears[0].moves);
       assert.equal(matches(g.board).length, 0);
       return;
     }
@@ -266,6 +268,7 @@ test('Fire op 6/8 krijgt drie tegels en valt eenmaal aan zonder restmana', (t) =
     ['clear', 'attack', 'clear', 'hit'],
   );
   assert.equal(g.events[0].players[g.first].team[0].mana, 8);
+  assert.ok(g.events.every(event => !event.bonusMoves));
 });
 test('na de aanval vult een nieuwe cascade de lege balk opnieuw', (t) => {
   const g = duel();
@@ -310,5 +313,6 @@ test('een voorbereidende wissel maakt een match van vier met bonuszet mogelijk',
   act(g, 'swap', { a: 15, b: 22 });
   assert.deepEqual(g.events[1].cells, [21, 22, 23, 24]);
   assert.equal(g.events[1].moves, 1);
+  assert.equal(g.events[1].bonusMoves, 1);
   assert.equal(g.turnIndex, g.first);
 });

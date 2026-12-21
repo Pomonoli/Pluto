@@ -13,9 +13,9 @@ function frame(game, event) {
     moves: game.moves,
   });
 }
-function clear(game, cells, energy = []) {
+function clear(game, cells, energy = [], bonusMoves = 0) {
   const drops = refill(game.board, new Set(cells));
-  frame(game, { type: 'clear', cells, drops, energy });
+  frame(game, { type: 'clear', cells, drops, energy, bonusMoves });
 }
 function effect(game, e) {
   const me = game.players[game.turnIndex],
@@ -86,6 +86,7 @@ function effect(game, e) {
 function collect(game, runs) {
   const arena = arenas[game.arena],
     me = game.players[game.turnIndex];
+  const movesBefore = game.moves;
   const claimed = new Map();
   for (const { element, cells } of runs) {
     if (cells.length >= 4) effect(game, { type: 'extraMove', amount: 1 });
@@ -99,7 +100,7 @@ function collect(game, runs) {
     if (element === 5) me.berries = Math.min(4, me.berries + amount);
     else effect(game, { type: 'grantMana', element, amount });
   }
-  clear(game, [...claimed.keys()], [...claimed]);
+  clear(game, [...claimed.keys()], [...claimed], game.moves - movesBefore);
 }
 function resolve(game) {
   const me = game.players[game.turnIndex],
