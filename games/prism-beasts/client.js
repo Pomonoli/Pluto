@@ -3,7 +3,7 @@ export const roomOptions = { bodyClass: 'prism-active' };
 export const isWinner = ({ game, myId }) => game.winnerId === myId;
 export const metric = ({ player }) => ({ text: player.hp + ' HP', score: player.hp });
 const assets = '/game-plugins/prism-beasts/assets/';
-const colors = ['#ff4534', '#42e542', '#18baff', '#ffbd17', '#be5bff', '#ff365b', '#65ffff'];
+const colors = ['#ff4534', '#42e542', '#18baff', '#ffed17', '#be5bff', '#ff365b', '#65ffff'];
 export function renderLobbyOptions({ room, container, E, socket, handleAck }) {
   const label = E('label', 'pb-lobby', 'Arena');
   const select = E('select');
@@ -42,7 +42,7 @@ export function render({ room, game: g, els, E, action, state, sound, socket, ha
     (localStorage.getItem('pb-motion') === null && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const root = E('div', 'pb-root');
   root.classList.toggle('pb-still', reduced());
-  root.style.setProperty('--scene', 'url(' + assets + 'a' + g.arena + '.webp)');
+  root.style.setProperty('--scene', 'url(' + assets + 'a' + g.arena + '.webp?v=2)');
   const shell = E('div', 'pb-shell');
   root.append(shell);
   els.gameStage.append(root);
@@ -54,7 +54,7 @@ export function render({ room, game: g, els, E, action, state, sound, socket, ha
   }
   function image(file, alt = '') {
     const img = E('img');
-    img.src = assets + file + (file === 't6' ? '.svg' : '.webp');
+    img.src = assets + file + '.webp' + (file.startsWith('t') ? '?v=2' : '');
     img.alt = alt;
     img.draggable = false;
     return img;

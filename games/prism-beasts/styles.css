@@ -44,8 +44,8 @@ body.prism-active #mobileGameHeader {
   display: grid;
   grid-template-rows: minmax(7dvh, 1fr) 5.6% 18% 5.6% min(65vw, 35dvh) 18% 5.6%;
   background:
-    linear-gradient(#07132708 10%, #0613286e 30%, #061328a8 62%, #06132844),
-    var(--scene) center/100% 100%;
+    linear-gradient(#07132718 10%, #06132870 30%, #06132896 62%, #06132855),
+    var(--scene) center top / cover no-repeat;
   box-shadow: 0 0 50px #06112b88;
   gap: 0.45dvh;
 }

@@ -2,6 +2,7 @@
 
 ## v1.40.0 — Prism Beasts
 
+- De vijf arena’s gebruiken rustige portretbeelden. Zeven transparante symbolen onderscheiden de elementen, berries en prisma’s.
 - Speel een duel tegen een andere speler of NPC met vijf monsterfamilies, evoluties en automatische aanvallen.
 - Kies een van vijf arena’s of laat de host de keuze aan het toeval overlaten.
 - Wissel tegels met tikken of vegen en pas geluid en animaties aan tijdens het gevecht.
