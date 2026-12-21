@@ -192,7 +192,13 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
       row = E('div', 'pb-team');
     teams[index] = row;
     p.team.forEach(({ id }) => {
-      const monster = button('', () => info(id, p), 'pb-monster');
+      const monster = button(
+        '',
+        () => {
+          if (!busy) info(id, p);
+        },
+        'pb-monster',
+      );
       monster.ariaLabel = g.families[id].element;
       monster.dataset.id = id;
       monster.append(image('m' + id + '0'), bar('pb-mana', colors[id]));
@@ -219,33 +225,31 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
   session.status = status;
   session.diamonds = diamonds;
 
-  // Keep the bonus queue independent of move playback and the input lock.
-  function showBonus() {
-    if (session !== playback || !session.status.isConnected || !session.bonuses.length) return;
-    const index = session.bonuses[0];
-    const gem = session.diamonds.children[index] ?? session.diamonds.lastChild;
-    gem?.classList.add('pb-earned');
-    const label = E('span', 'pb-extra', 'EXTRA MOVE!');
-    session.status.append(label);
-    session.label = label;
-    if (!state.soundMuted) sound('bonus');
-    setTimeout(() => {
+  // Bonus messages run alongside the cascades and can outlast the final frame.
+  async function showBonuses() {
+    while (session === playback && session.status.isConnected && session.bonuses.length) {
+      const index = session.bonuses[0];
+      const gem = session.diamonds.children[index] ?? session.diamonds.lastChild;
+      gem?.classList.add('pb-earned');
+      const label = E('span', 'pb-extra', 'EXTRA MOVE!');
+      session.status.append(label);
+      session.label = label;
+      if (!state.soundMuted) sound('bonus');
+      await new Promise((resolve) => setTimeout(resolve, 560));
       label.remove();
       gem?.classList.remove('pb-earned');
       session.label = null;
       session.bonuses.shift();
-      showBonus();
-    }, 560);
+    }
   }
   function queueBonuses(event) {
     if (!event.bonusMoves) return;
     const idle = !session.bonuses.length;
     for (let i = event.moves - event.bonusMoves; i < event.moves; i++) session.bonuses.push(i);
-    if (idle) showBonus();
+    if (idle) session.bonusesDone = showBonuses();
   }
   if (session.label) status.append(session.label);
   const board = E('div', 'pb-board');
-  board.classList.toggle('pb-waiting', !g.gameOver && !g.canAct);
   shell.append(strip, board);
   team(me);
   function select(i) {
@@ -276,7 +280,6 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
       },
       'pb-tile',
     );
-    tile.disabled = !g.canAct;
     tile.onpointerdown = (e) => {
       if (!g.canAct || busy || !e.isPrimary) return;
       tile.setPointerCapture(e.pointerId);
@@ -293,6 +296,11 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
     };
     board.append(tile);
     tiles.push(tile);
+  }
+  function setTurn(view, animating) {
+    busy = animating;
+    board.classList.toggle('pb-waiting', !view.gameOver && !view.canAct);
+    for (const tile of tiles) tile.disabled = busy || !g.canAct;
   }
   function paint(s) {
     s.players.forEach((p, index) => {
@@ -311,7 +319,7 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
         update(el.lastChild, m.mana, cost, m.mana + '/' + cost);
         el.classList.toggle(
           'pb-ready',
-          index === me && g.canAct && p.berries >= (m.evolved ? 4 : (g.location.evolve ?? 4)),
+          index === me && !busy && g.canAct && p.berries >= (m.evolved ? 4 : (g.location.evolve ?? 4)),
         );
       });
     });
@@ -336,15 +344,20 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
           : turn.name + ' speelt';
   }
   const replay = previous?.picks === 4 && !reduced() && g.events.length;
-  busy = !!replay;
-  paint(replay ? previous : g);
-  if (replay)
-    return animateTurn({ root, previous, g, tiles, hp, teams, paint, sound, colors, queueBonuses }).finally(
-      () => {
-        busy = false;
+  // The server already knows the next turn. Keep showing the acting player's
+  // perspective until their last board and combat effects have finished.
+  if (replay) {
+    setTurn(previous, true);
+    paint(previous);
+    return animateTurn({ root, previous, g, tiles, hp, teams, paint, sound, colors, queueBonuses })
+      .then(() => session.bonusesDone)
+      .finally(() => {
+        setTurn(g, false);
         paint(g);
-      },
-    );
+      });
+  }
+  setTurn(g, false);
+  paint(g);
   if (previous && g.events.length) {
     sound('card');
     g.events.forEach(queueBonuses);

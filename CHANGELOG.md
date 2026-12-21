@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.40.3 — Bonuszetten en beurtwisseling in Prism Beasts
+
+- T-, L- en kruisvormen van minstens vijf tegels geven één bonuszet. Overlappende lijnen van hetzelfde type tellen samen als één combinatie.
+- Het bord blijft tijdens de afhandeling van je zet in kleur. Je kunt pas weer spelen zodra de animaties klaar zijn en je aan de beurt bent.
+
 ## v1.40.2 — Bonuszetten in Prism Beasts
 
 - Elke verdiende zet krijgt een eigen melding, gele diamant en optionele klank, ook bij kruisende matches en cascades. De melding houdt het spel niet op.

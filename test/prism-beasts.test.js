@@ -122,7 +122,7 @@ test('zwaartekracht na het verwijderen van tegels', () => {
   assert.equal(board[21], original[14]);
   assert.equal(board[14], original[0]);
 });
-test('twee kruisende runs geven twee zetten, zeven tegels en twee Ember-treffers', (t) => {
+test('twee kruisende lijnen van vier geven één bonuszet, zeven tegels en twee Ember-treffers', (t) => {
   seeded(t);
   const g = duel();
   g.arena = 3;
@@ -136,8 +136,8 @@ test('twee kruisende runs geven twee zetten, zeven tegels en twee Ember-treffers
   );
   resolve(g);
   const first = g.events[0];
-  assert.equal(first.moves, 4);
-  assert.equal(first.bonusMoves, 2);
+  assert.equal(first.moves, 3);
+  assert.equal(first.bonusMoves, 1);
   assert.equal(first.cells.length, 7);
   assert.equal(first.players[g.first].team[0].mana, 7);
   assert.equal(first.players[1 - g.first].hp, 75);
@@ -268,7 +268,7 @@ test('Fire op 6/8 krijgt drie tegels en valt eenmaal aan zonder restmana', (t) =
     ['clear', 'attack', 'clear', 'hit'],
   );
   assert.equal(g.events[0].players[g.first].team[0].mana, 8);
-  assert.ok(g.events.every(event => !event.bonusMoves));
+  assert.ok(g.events.every((event) => !event.bonusMoves));
 });
 test('na de aanval vult een nieuwe cascade de lege balk opnieuw', (t) => {
   const g = duel();
@@ -306,7 +306,7 @@ test('een voorbereidende wissel maakt een match van vier met bonuszet mogelijk',
   seeded(t);
   const g = duel();
   g.board = Array.from('50454342311415330520545334205125201', Number);
-  assert.ok(moves(g.board).every(move => move.runs.every(run => run.cells.length < 4)));
+  assert.ok(moves(g.board).every((move) => move.runs.every((run) => run.cells.length < 4)));
   act(g, 'swap', { a: 14, b: 21 });
   assert.equal(g.moves, 1);
   assert.equal(g.events.length, 1);
@@ -315,4 +315,68 @@ test('een voorbereidende wissel maakt een match van vier met bonuszet mogelijk',
   assert.equal(g.events[1].moves, 1);
   assert.equal(g.events[1].bonusMoves, 1);
   assert.equal(g.turnIndex, g.first);
+});
+
+for (const [shape, cells] of [
+  ['T', [9, 10, 11, 17, 24]],
+  ['L', [9, 10, 11, 16, 23]],
+  ['kruis', [10, 16, 17, 18, 24]],
+]) {
+  test(shape + ' van twee drietallen geeft één bonusmelding en vijf mana', (t) => {
+    seeded(t);
+    const g = duel();
+    g.moves = 0;
+    g.board = pattern().map((x) => 1 + (x % 5));
+    for (const cell of cells) g.board[cell] = 0;
+    assert.deepEqual(
+      matches(g.board).map((run) => run.cells.length),
+      [3, 3],
+    );
+    resolve(g);
+    const event = g.events[0];
+    assert.equal(event.bonusMoves, 1);
+    assert.equal(event.moves, 1);
+    assert.deepEqual(new Set(event.cells), new Set(cells));
+    assert.equal(event.energy.length, 5);
+    assert.equal(event.players[g.first].team[0].mana, 5);
+  });
+}
+
+test('een verbindende kolom voegt twee drietallen samen, een losse vierling telt apart', (t) => {
+  seeded(t);
+  const g = duel();
+  g.board = pattern().map((x) => 1 + (x % 5));
+  for (const cell of [0, 1, 2, 8, 14, 15, 16, 28, 29, 30, 31]) g.board[cell] = 0;
+  resolve(g);
+  assert.equal(g.events[0].cells.length, 11);
+  assert.equal(g.events[0].bonusMoves, 2);
+  assert.equal(g.events[0].moves, 4);
+});
+
+test('twee verschillende elementen die alleen een prisma delen vormen geen vormbonus', (t) => {
+  seeded(t);
+  const g = duel();
+  g.board = pattern().map((x) => 2 + (x % 4));
+  for (const i of [16, 18]) g.board[i] = 0;
+  for (const i of [10, 24]) g.board[i] = 1;
+  g.board[17] = 6;
+  resolve(g);
+  assert.equal(g.events[0].bonusMoves, 0);
+  assert.equal(g.events[0].energy.length, 5);
+});
+
+test('een vierling in twee opeenvolgende cascades geeft twee afzonderlijke bonusmeldingen', (t) => {
+  const g = duel();
+  g.board = pattern();
+  g.board.fill(3, 0, 4);
+  // Refill the same four slots with a second match and then restore the pattern.
+  const draws = [3, 3, 3, 3, 0, 1, 2, 3];
+  t.mock.method(Math, 'random', () => draws.shift() / 6);
+  resolve(g);
+  assert.deepEqual(
+    g.events.map((event) => event.bonusMoves),
+    [1, 1],
+  );
+  assert.equal(g.moves, 4);
+  assert.deepEqual(g.board, pattern());
 });

@@ -1,4 +1,4 @@
-const { random, moves, swap, playable, shuffle } = require('./board');
+const { random, moves, countBonuses, swap, playable, shuffle } = require('./board');
 const { arenas, families } = require('./catalog');
 const { cost, frame, effect, resolve, startTurn } = require('./engine');
 function normalizeRoomOptions({ arena } = {}) {
@@ -97,7 +97,6 @@ function tick(game, now = Date.now()) {
         value: move.runs.reduce(
           (n, { element, cells }) =>
             n +
-            (cells.length >= 4 ? 30 : 0) +
             (p.team.some((m) => m.id === element)
               ? cells.length * 3
               : element === 5
@@ -105,7 +104,7 @@ function tick(game, now = Date.now()) {
                 : arenas[game.arena].match?.element === element
                   ? 6
                   : 1),
-          0,
+          30 * countBonuses(move.runs),
         ),
       }))
       .sort((a, b) => b.value - a.value)[0] ?? { ...choices[0], value: 0 };

@@ -1,5 +1,5 @@
 const { families, arenas } = require('./catalog');
-const { matches, refill, shuffle, random, W, H } = require('./board');
+const { matches, countBonuses, refill, shuffle, random, W, H } = require('./board');
 
 function cost(game, monster) {
   return monster.evolved ? 4 : (arenas[game.arena].evolve ?? 4);
@@ -86,10 +86,10 @@ function effect(game, e) {
 function collect(game, runs) {
   const arena = arenas[game.arena],
     me = game.players[game.turnIndex];
-  const movesBefore = game.moves;
+  const bonusMoves = countBonuses(runs);
+  if (bonusMoves) effect(game, { type: 'extraMove', amount: bonusMoves });
   const claimed = new Map();
   for (const { element, cells } of runs) {
-    if (cells.length >= 4) effect(game, { type: 'extraMove', amount: 1 });
     if (arena.match?.element === element) effect(game, arena.match.effect);
     for (const i of cells) if (!claimed.has(i)) claimed.set(i, element);
   }
@@ -100,7 +100,7 @@ function collect(game, runs) {
     if (element === 5) me.berries = Math.min(4, me.berries + amount);
     else effect(game, { type: 'grantMana', element, amount });
   }
-  clear(game, [...claimed.keys()], [...claimed], game.moves - movesBefore);
+  clear(game, [...claimed.keys()], [...claimed], bonusMoves);
 }
 function resolve(game) {
   const me = game.players[game.turnIndex],

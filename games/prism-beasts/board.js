@@ -9,7 +9,7 @@ function shuffle(list) {
   }
   return list;
 }
-// Keep maximal runs separate for bonuses. Their union determines collection.
+// Keep maximal runs separate for arena effects.
 function matches(board) {
   const runs = [];
   function scan(start, step, length) {
@@ -29,6 +29,23 @@ function matches(board) {
   for (let i = 0; i < H; i++) scan(i * W, 1, W);
   for (let i = 0; i < W; i++) scan(i, W, H);
   return runs;
+}
+// Merge only intersecting runs of the same type. A later column can
+// connect several previously separate rows, so merge every overlap.
+function countBonuses(runs) {
+  const groups = [];
+  for (const { element, cells } of runs) {
+    const unique = new Set(cells);
+    for (let i = groups.length - 1; i >= 0; i--) {
+      const group = groups[i];
+      if (group.element !== element || !cells.some((cell) => group.cells.has(cell))) continue;
+      for (const cell of group.cells) unique.add(cell);
+      groups.splice(i, 1);
+    }
+    groups.push({ element, cells: unique });
+  }
+  // Two perpendicular triples share one cell, giving at least five unique tiles.
+  return groups.filter((group) => group.cells.size >= 4).length;
 }
 function swap(board, a, b) {
   if (![a, b].every((i) => Number.isInteger(i) && i >= 0 && i < N)) return;
@@ -73,4 +90,4 @@ function refill(board, removed) {
   }
   return drops;
 }
-module.exports = { matches, moves, playable, swap, refill, shuffle, random, W, H };
+module.exports = { matches, countBonuses, moves, playable, swap, refill, shuffle, random, W, H };

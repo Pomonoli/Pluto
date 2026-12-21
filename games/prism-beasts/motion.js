@@ -132,4 +132,11 @@ export async function animateTurn({
     before = event;
     if (type !== 'swap' && type !== 'hit') await wait(175 * speed);
   }
+
+  // Flying energy, damage numbers and bar transitions can outlive the event
+  // timeline. Ignore infinite idle loops and tolerate cancelled animations.
+  const effects = root
+    .getAnimations({ subtree: true })
+    .filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime));
+  await Promise.allSettled(effects.map((animation) => animation.finished));
 }

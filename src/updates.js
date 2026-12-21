@@ -922,6 +922,11 @@ const RELEASES = [
   {
     version:'1.40.2',
     improvements:['In Prism Beasts zie je bij elke bonuszet EXTRA MOVE! en een oplichtende gele diamant. Met geluid aan hoor je ook een korte toon.']
+  },
+  {
+    version:'1.40.3',
+    improvements:['Een T, L of kruis van minstens vijf tegels levert in Prism Beasts één bonuszet op. Afzonderlijke combinaties en cascades kunnen elk extra zetten opleveren.',
+      'In Prism Beasts dimt het bord pas als je laatste zet volledig is afgespeeld en de tegenstander aan de beurt komt.']
   }
 ];
 

@@ -2,9 +2,9 @@
 
 Private, self-hosted minigameplatform voor vrienden, met realtime rooms, accounts, leaderboards en een installeerbare PWA.
 
-## Nieuw in versie 1.40.2
+## Nieuw in versie 1.40.3
 
-In Prism Beasts zie je bij elke bonuszet **EXTRA MOVE!** en een oplichtende gele diamant. Met geluid aan hoor je ook een korte toon. Je kunt ondertussen doorspelen.
+In Prism Beasts krijg je ook een bonuszet voor een T, L of kruis van minstens vijf tegels. Het bord blijft in kleur tot alle animaties van je laatste zet klaar zijn. Het dimt zodra je tegenstander aan de beurt komt.
 
 ## Nieuw in versie 1.40.0
 
