@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.43.0 — Prism Beasts met twee tot vier spelers
+
+- Speel Prism Beasts met twee, drie of vier spelers. Je valt met de klok mee de volgende actieve speler aan. Wie uitvalt kan blijven kijken tot de laatste speler wint.
+- De arena toont alle teams, hun effecten en het huidige doelwit. Extra zetten behouden hetzelfde doelwit zolang dat nog HP heeft.
+
 ## v1.42.0 — Aanvallen, combo’s en een timer per zet in Prism Beasts
 
 - De host kan een tijdslimiet per zet kiezen. De timer wacht op animaties, waarschuwt de laatste vijf seconden en laat bij nul één zet vervallen.

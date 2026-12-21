@@ -938,6 +938,11 @@ const RELEASES = [
     version:'1.42.0',
     features:['In Prism Beasts kan de host een timer per zet instellen. Na de animaties krijg je de volledige tijd. De laatste vijf seconden krijg je een waarschuwing. Bij nul vervalt één zet.'],
     improvements:['Elk element in Prism Beasts heeft eigen aanvalsgeluiden en effecten. Tegels veren licht terug bij het landen en bij cascades zie en hoor je de combo groeien.']
+  },
+  {
+    version:'1.43.0',
+    features:['Speel Prism Beasts met twee, drie of vier spelers. Je valt met de klok mee de volgende actieve speler aan. Wie uitvalt kan blijven kijken tot de laatste speler wint.'],
+    improvements:['In de arena zie je alle teams, wie aan de beurt is en wie het doelwit is.']
   }
 ];
 

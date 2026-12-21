@@ -6,6 +6,17 @@ export const metric = ({ player }) => ({ text: player.hp + ' HP', score: player.
 const assets = '/game-plugins/prism-beasts/assets/';
 const colors = ['#ff4534', '#42e542', '#18baff', '#ffed17', '#be5bff', '#ff365b', '#65ffff'];
 export function renderLobbyOptions({ room, container, E, socket, handleAck }) {
+  const seats = E('label', 'pb-lobby', 'Spelers');
+  const count = E('select');
+  for (const n of room.gameOptions.counts) {
+    const option = new Option(n, n);
+    option.disabled = n < room.players.length;
+    count.append(option);
+  }
+  count.value = room.gameOptions.playerCount;
+  count.disabled = !room.isHost;
+  count.onchange = () => socket.emit('room:setOptions', { playerCount: Number(count.value) }, handleAck);
+  seats.append(count);
   const label = E('label', 'pb-lobby', 'Arena');
   const select = E('select');
   for (const name of ['Random', ...room.gameOptions.choices]) select.append(new Option(name, name));
@@ -22,7 +33,7 @@ export function renderLobbyOptions({ room, container, E, socket, handleAck }) {
   duration.onchange = () =>
     socket.emit('room:setOptions', { moveSeconds: Number(duration.value) }, handleAck);
   timer.append(duration);
-  container.append(label, timer);
+  container.append(seats, label, timer);
 }
 function describe(skill) {
   return skill
@@ -104,7 +115,7 @@ export function render(api) {
 }
 function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }, previous, session) {
   const me = g.players.findIndex((p) => p.id === room.meId),
-    other = 1 - me;
+    totalPicks = 2 * g.players.length;
   const reduced = () =>
     localStorage.getItem('pb-motion') === 'off' ||
     (localStorage.getItem('pb-motion') === null && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -196,7 +207,7 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
     });
     if (!owner && g.canAct && g.available.includes(id))
       items.push(button('Kies ' + f.names[0], () => action('pick', { id }), 'pb-primary'));
-    if (g.picks === 4 && owner === g.players[me]) {
+    if (g.picks === totalPicks && owner?.hp && owner === g.players[me]) {
       const cost = m.evolved ? 4 : (g.location.evolve ?? 4);
       const power = button(
         (m.evolved ? 'Boost +4 mana' : 'Evolueer') + ' · ' + cost + ' berries · 1 zet',
@@ -208,14 +219,14 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
     }
     popup(f.names[Number(!!m?.evolved)], ...items);
   }
-  if (g.picks < 4) {
+  if (g.picks < totalPicks) {
     shell.classList.add('pb-draft');
     shell.append(
       E('p', 'pb-description', g.location.info),
       E(
         'strong',
         'pb-order',
-        (g.canAct ? 'Kies je monster' : turn.name + ' kiest') + ' · ' + (g.picks + 1) + '/4',
+        (g.canAct ? 'Kies je monster' : turn.name + ' kiest') + ' · ' + (g.picks + 1) + '/' + totalPicks,
       ),
     );
 
@@ -276,6 +287,10 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
     el.append(fill, E('b'));
     return el;
   }
+  shell.classList.add('pb-battle');
+  const opponents = E('div', 'pb-opponents');
+  const seats = [];
+  shell.append(opponents);
   function team(index) {
     const p = g.players[index],
       row = E('div', 'pb-team');
@@ -296,10 +311,24 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
     const life = E('div', 'pb-life');
     hp[index] = life;
     life.append(bar('pb-health', index === me ? '#14cd43' : '#fa354a'), image('t5'), E('b'));
-    if (index === me) shell.append(row, life);
-    else shell.append(life, row);
+    const seat = E('section', 'pb-seat');
+    const name = E('b', 'pb-name', index === me ? 'Jij' : p.name);
+    name.title = p.name;
+    const role = E('span', 'pb-role');
+    const header = E('div', 'pb-seat-header');
+    header.append(name, role);
+    seats[index] = { seat, role };
+    if (index === me) {
+      seat.classList.add('pb-own');
+      seat.append(row, life, header);
+      shell.append(seat);
+    } else {
+      seat.append(header, life, row);
+      opponents.append(seat);
+    }
   }
-  team(other);
+  // From the local seat at the bottom, clockwise runs left to right across the top.
+  for (let step = 1; step < g.players.length; step++) team((me + step) % g.players.length);
   const strip = E('div', 'pb-turn'),
     diamonds = E('div', 'pb-gems'),
     status = E('b');
@@ -485,6 +514,15 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
         el.firstChild.style.width = Math.min(100, (value / max) * 100) + '%';
         el.children[1].textContent = label;
       }
+      const { seat, role } = seats[index];
+      const active = !s.gameOver && (s.actor ?? s.turnIndex) === index;
+      const target = s.targetIndex === index;
+      seat.classList.toggle('pb-active', active);
+      seat.classList.toggle('pb-target', target);
+      seat.classList.toggle('pb-out', !p.hp);
+      role.textContent = !p.hp
+        ? index === me && !s.gameOver ? 'Toeschouwer' : 'Uit'
+        : s.gameOver ? 'Winst' : active ? '▶ Beurt' : target ? '◎ Doel' : '';
       paintEffects(p, teams[index]);
       update(hp[index].firstChild, p.hp, p.maxHp, p.hp + ' HP');
       hp[index].lastChild.textContent =
@@ -517,7 +555,7 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
     while (diamonds.childElementCount < s.moves) diamonds.append(E('i'));
     diamonds.style.fontSize = Math.min(1, 5 / Math.max(1, s.moves)) + 'em';
     diamonds.ariaLabel = s.moves + ' zetten';
-    turnText.textContent = g.gameOver
+    turnText.textContent = s.gameOver
       ? g.resultText
       : busy
         ? 'Combinatie…'
@@ -525,7 +563,7 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
           ? 'Jouw beurt'
           : turn.name + ' speelt';
   }
-  const replay = previous?.picks === 4 && !reduced() && g.events.length;
+  const replay = previous?.picks === totalPicks && !reduced() && g.events.length;
   // The server already knows the next turn. Keep showing the acting player's
   // perspective until their last board and combat effects have finished.
   if (replay) {

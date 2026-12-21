@@ -2,9 +2,9 @@
 
 Private, self-hosted minigameplatform voor vrienden, met realtime rooms, accounts, leaderboards en een installeerbare PWA.
 
-## Nieuw in versie 1.42.0
+## Nieuw in versie 1.43.0
 
-In Prism Beasts kun je in de lobby een tijdslimiet per zet kiezen. De timer wacht tot de animaties klaar zijn. Elk element heeft eigen aanvalsgeluiden en effecten. Bij opeenvolgende matches zie en hoor je de combo groeien.
+Speel Prism Beasts met twee, drie of vier spelers. Je valt met de klok mee de volgende actieve speler aan. Wie uitvalt kan blijven kijken tot de laatste speler wint.
 
 ## Nieuw in versie 1.0.0
 
@@ -34,7 +34,7 @@ Alle games zijn ondergebracht in zelfstandige modules onder `games/`. Iedere gam
 | Minigolf | 1-4 | Ja |
 | Pesten | 2-4 | Ja |
 | Presidenten | 3-4 | Ja |
-| Prism Beasts | 2 | Ja |
+| Prism Beasts | 2–4 | Ja |
 | Quoridor | 2-4 | Ja |
 | Santorini | 2-4 | Ja |
 | Solitaire | 1 | Niet van toepassing |

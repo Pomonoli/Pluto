@@ -325,3 +325,28 @@ test('Prism Beasts deelt draft, arena en bord en hervat een duel na reconnect',(
   assert.equal(view.moves,snapshot.moves);
   assert.deepEqual(view.players.map(p=>p.team),snapshot.players.map(p=>p.team));
 });
+
+test('Prism Beasts bewaakt het gekozen aantal plaatsen bij toetreden, NPC’s en starten', () => {
+  const { runtime, makeSocket, events } = harness();
+  const host = makeSocket('host');
+  const { roomId } = invoke(host, 'room:create', {
+    gameKey: 'prism-beasts', name: 'Ada', token: 'aaaaaaaaaaaaaaaa',
+  });
+  assert.equal(runtime.openRoomSummaries()[0].maxPlayers, 2);
+  assert.ok(invoke(host, 'room:setOptions', { playerCount: 3 }).ok);
+  for (const name of ['Bo', 'Cas']) {
+    assert.ok(invoke(makeSocket(name), 'room:join', { roomId, name, token: name.repeat(8) }).ok);
+    if (name === 'Bo') assert.equal(invoke(host, 'room:start').ok, false);
+  }
+  assert.equal(runtime.openRoomSummaries()[0].joinable, false);
+  assert.equal(invoke(host, 'room:setOptions', { playerCount: 2 }).ok, false);
+  assert.equal(invoke(host, 'room:addNpc').ok, false);
+  assert.equal(invoke(makeSocket('Dan'), 'room:join', { roomId, name: 'Dan', token: 'dddddddddddddddd' }).ok, false);
+  assert.ok(invoke(host, 'room:setOptions', { playerCount: 4 }).ok);
+  assert.ok(invoke(host, 'room:addNpc').ok);
+  const meta = events.findLast((e) => e.event === 'room:state').payload.gameMeta;
+  assert.equal(meta.minPlayers, 4);
+  assert.equal(meta.maxPlayers, 4);
+  assert.ok(invoke(host, 'room:start').ok);
+  assert.equal(runtime.rooms.get(roomId).gameState.players.length, 4);
+});

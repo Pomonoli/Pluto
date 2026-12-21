@@ -69,10 +69,16 @@ function createRealtime(io) {
 
   function gameModule(room) { return getGame(room.gameKey); }
 
+  function roomMeta(room, options = room.gameOptions) {
+    const module = gameModule(room);
+    const count = module.roomPlayerCount?.(options);
+    return count == null ? module.meta : { ...module.meta, minPlayers: count, maxPlayers: count };
+  }
+
   function openRoomSummaries({token=null,userId=null}={}) {
     return [...rooms.values()]
       .filter((room) => {
-        const meta = gameModule(room).meta;
+        const meta = roomMeta(room);
         const humans=room.players.filter((p)=>!p.isNpc&&!p.hasLeft);
         const publiclyVisible=!meta.solo&&humans.some((p)=>p.connected);
         const ownedResumable=room.status!=='lobby'&&humans.some((p)=>
@@ -81,7 +87,7 @@ function createRealtime(io) {
         return ['lobby','playing','finished'].includes(room.status)&&(publiclyVisible||ownedResumable);
       })
       .map((room) => {
-        const meta = gameModule(room).meta;
+        const meta = roomMeta(room);
         const humans = room.players.filter((p) => !p.isNpc && !p.hasLeft);
         const connectedHumans = humans.filter((p) => p.connected);
         const npcs = room.players.filter((p) => p.isNpc);
@@ -120,7 +126,7 @@ function createRealtime(io) {
     return {
       id: room.id,
       gameKey: room.gameKey,
-      gameMeta: module.meta,
+      gameMeta: roomMeta(room),
       status: room.status,
       gameRevision: room.gameRevision || 0,
       gameOptions: room.gameOptions || {},
@@ -285,7 +291,7 @@ function createRealtime(io) {
 
   function startGame(room) {
     const module = gameModule(room);
-    const { minPlayers, maxPlayers } = module.meta;
+    const { minPlayers, maxPlayers } = roomMeta(room);
 
     if (room.players.length < minPlayers || room.players.length > maxPlayers) {
       throw new Error(
@@ -403,9 +409,7 @@ function createRealtime(io) {
           return ackError(ack, 'Die naam is al in gebruik.');
         }
 
-        const module = gameModule(room);
-
-        if (room.players.length >= module.meta.maxPlayers) {
+        if (room.players.length >= roomMeta(room).maxPlayers) {
           const idx = [...room.players]
             .map((item, index) => ({ item, index }))
             .reverse()
@@ -486,7 +490,8 @@ function createRealtime(io) {
       if (room.status !== 'lobby') return ackError(ack, 'Het spel is al gestart.');
       if (player.token !== room.hostToken) return ackError(ack, 'Alleen de host kan NPC’s toevoegen.');
       if (!module.meta.supportsNpc) return ackError(ack, 'Dit spel ondersteunt geen NPC’s.');
-      if (room.players.length >= module.meta.maxPlayers) return ackError(ack, `Maximum ${module.meta.maxPlayers} spelers.`);
+      const { maxPlayers } = roomMeta(room);
+      if (room.players.length >= maxPlayers) return ackError(ack, `Maximum ${maxPlayers} spelers.`);
 
       room.players.push({
         id: makeId(),
@@ -547,7 +552,11 @@ function createRealtime(io) {
         if (room.status !== 'lobby' || player.token !== room.hostToken) return ackError(ack, 'Alleen de host kan spelopties aanpassen.');
         const normalize=gameModule(room).normalizeRoomOptions;
         if(typeof normalize!=='function')return ackError(ack,'Dit spel heeft geen instelbare opties.');
-        room.gameOptions=normalize({...room.gameOptions,...payload});broadcastRoom(room);
+        const options = normalize({ ...room.gameOptions, ...payload });
+        if (room.players.length > roomMeta(room, options).maxPlayers)
+          return ackError(ack, 'Er zijn al meer spelers in de lobby.');
+        room.gameOptions = options;
+        broadcastRoom(room);
         if(typeof ack==='function')ack({ok:true,gameOptions:room.gameOptions});
       } catch (error) { ackError(ack,error.message||'Kon spelopties niet aanpassen.'); }
     });

@@ -2,6 +2,28 @@ const { status, manaCost, grant, richest, heal, damage, special } = require('./e
 const { families, arenas } = require('./catalog');
 const { matches, countBonuses, refill, shuffle, random, W, H } = require('./board');
 
+// Commit eliminations only after a whole skill or cascade step. Its secondary
+// effects and animation frames must still point at the original defender.
+function nextIndex({ players, turnIndex }) {
+  for (let step = 1; step < players.length; step++) {
+    const index = (turnIndex + step) % players.length;
+    if (!players[index].placement) return index;
+  }
+  return null;
+}
+function settle(game) {
+  const active = game.players.filter((p) => !p.placement);
+  const defeated = active.find((p) => !p.hp);
+  if (!defeated) return;
+  defeated.placement = active.length;
+  defeated.effects = [];
+  if (active.length === 2) {
+    const winner = active.find((p) => p.hp);
+    game.gameOver = true;
+    game.winnerId = winner.id;
+    game.resultText = winner.name + ' wint!';
+  }
+}
 function cost(game, monster) {
   return monster.evolved ? 4 : (arenas[game.arena].evolve ?? 4);
 }
@@ -9,6 +31,7 @@ function frame(game, event) {
   game.events.push({
     ...event,
     actor: game.turnIndex,
+    targetIndex: nextIndex(game),
     board: game.board.slice(),
     players: structuredClone(game.players),
     moves: game.moves,
@@ -20,7 +43,7 @@ function clear(game, cells, energy = [], bonusMoves = 0, matched = false) {
 }
 function effect(game, e, source, free = false) {
   const me = game.players[game.turnIndex],
-    enemy = game.players[1 - game.turnIndex];
+    enemy = game.players[nextIndex(game)];
   const board = game.board,
     indices = board.map((_, i) => i);
   switch (e.type) {
@@ -121,7 +144,7 @@ function award(me, claimed) {
 
 function attack(game, m, echo) {
   const me = game.players[game.turnIndex],
-    enemy = game.players[1 - game.turnIndex];
+    enemy = game.players[nextIndex(game)];
   if (!echo) m.mana = 0;
   frame(game, { type: 'attack', id: m.id, free: !!echo });
   const actions = [];
@@ -137,9 +160,10 @@ function attack(game, m, echo) {
   frame(game, { type: 'hit', id: m.id, actions });
 }
 function resolve(game) {
-  const me = game.players[game.turnIndex],
-    enemy = game.players[1 - game.turnIndex];
-  while (me.hp && enemy.hp) {
+  const me = game.players[game.turnIndex];
+  while (!game.gameOver) {
+    settle(game);
+    if (game.gameOver || !me.hp) return;
     // Spend full bars before the next cascade can award fresh mana.
     const m = me.team.find((m) => m.mana >= manaCost(me, m));
     if (m) {
@@ -149,12 +173,6 @@ function resolve(game) {
     const runs = matches(game.board);
     if (!runs.length) break;
     collect(game, runs);
-  }
-  if (!enemy.hp || !me.hp) {
-    const winner = me.hp ? me : enemy;
-    game.gameOver = true;
-    game.winnerId = winner.id;
-    game.resultText = winner.name + ' wint!';
   }
 }
 function expire(p, clock, types) {
@@ -177,12 +195,15 @@ function startTurn(game) {
         echo,
       );
       resolve(game);
-      if (game.gameOver) return;
+      if (game.gameOver || !p.hp) return;
     }
   }
   const start = arenas[game.arena].start;
   if (start) {
     effect(game, start);
+    resolve(game);
+  } else if (matches(game.board).length) {
+    // A fatal backlash can leave a newly converted board unresolved.
     resolve(game);
   }
 }
@@ -190,7 +211,7 @@ function finishMove(game) {
   const actor = game.players[game.turnIndex];
   expire(actor, 'moves', ['block']);
   // A stacked penalty can skip a turn. Run its normal start and end hooks.
-  while (!game.gameOver && game.moves === 0) {
+  while (!game.gameOver && (!game.players[game.turnIndex].hp || game.moves === 0)) {
     const p = game.players[game.turnIndex];
     const taxed = p.effects.some((e) => e.type === 'tax' && e.turns === 1);
     if (taxed) {
@@ -198,14 +219,14 @@ function finishMove(game) {
       // turn, so other durations must not tick until the turn really ends.
       p.effects = p.effects.filter((e) => e.type !== 'tax' || e.turns !== 1);
       resolve(game);
-      if (game.gameOver || game.moves > 0) return;
+      if (game.gameOver || (p.hp && game.moves > 0)) return;
     }
     const regen = p.effects.filter((e) => e.type === 'regen');
     for (const e of regen) heal(p, e.amount);
     expire(p, 'turns', ['tax', 'curse', 'regen']);
     if (regen.length || taxed) frame(game, { type: 'end', healing: !!regen.length });
-    game.turnIndex = 1 - game.turnIndex;
+    game.turnIndex = nextIndex(game);
     startTurn(game);
   }
 }
-module.exports = { cost, frame, effect, resolve, startTurn, finishMove };
+module.exports = { nextIndex, cost, frame, effect, resolve, startTurn, finishMove };

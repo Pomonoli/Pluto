@@ -131,7 +131,7 @@ export async function animateTurn({
       ][element];
       beast(id).animate([{ transform: 'none' }, { transform }, { transform: 'none' }], 210 * speed);
       await wait(85 * speed);
-      const target = hp[1 - actor],
+      const target = hp[event.targetIndex],
         color = colors[element];
       const monster = event.players[actor].team.find((m) => m.id === id);
       const damage = g.families[id].skills[Number(monster.evolved)][0].amount;
@@ -142,7 +142,7 @@ export async function animateTurn({
       if (element !== 3)
         fly(root, beast(id), target, color, ['fire', 'quake', 'wave', 'bolt', 'ray'][element], travel);
       if (g.families[id].skills[0].some((e) => e.type === 'drainMana'))
-        for (const m of teams[1 - actor].querySelectorAll('.pb-monster'))
+        for (const m of teams[event.targetIndex].querySelectorAll('.pb-monster'))
           fly(root, m.lastChild, beast(id), colors[element], 'ray');
       if (g.families[id].skills[0].some((e) => e.type === 'heal'))
         hp[actor].animate(
@@ -153,7 +153,7 @@ export async function animateTurn({
       impact(root, target, element, color, strong);
       audio.impact(strong);
     } else if (type === 'hit') {
-      const foe = 1 - actor;
+      const foe = event.targetIndex;
       for (const action of event.actions) {
         const source = beast(id);
         switch (action.type) {

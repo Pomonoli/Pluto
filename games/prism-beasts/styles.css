@@ -618,3 +618,67 @@ body.prism-active #mobileGameHeader {
   background: linear-gradient(125deg, #d5fd61, #39af35 50%, #156451 51%);
   clip-path: polygon(50% 0, 100% 45%, 70% 100%, 25% 94%, 0 40%);
 }
+
+.pb-battle {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 7% minmax(0, 1fr) 5.6% min(65vw, 35dvh) minmax(0, 1fr);
+}
+.pb-opponents {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 1.2%;
+}
+.pb-seat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 17% 21% minmax(0, 1fr);
+  min-height: 0;
+  background: #06132766;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px #ffffff38;
+}
+.pb-own {
+  grid-template-rows: minmax(0, 1fr) 21% 17%;
+}
+.pb-seat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 5%;
+  gap: 4px;
+  font-size: .82em;
+  text-shadow: 0 1px 3px #000;
+}
+.pb-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pb-role {
+  white-space: nowrap;
+}
+.pb-active {
+  background: #37280980;
+  box-shadow: inset 0 0 0 2px #ffd26b, 0 0 10px #ffc54455;
+}
+.pb-active .pb-role { color: #ffdf83; }
+.pb-target { box-shadow: inset 0 0 0 2px #ff7982; }
+.pb-target .pb-role { color: #ffabb1; }
+.pb-out .pb-team, .pb-out .pb-life {
+  filter: grayscale(1);
+  opacity: .55;
+}
+.pb-opponents .pb-seat:not(:only-child) {
+  font-size: clamp(11px, min(3.2vw, 1.75dvh), 15px);
+}
+.pb-opponents .pb-seat:not(:only-child) .pb-effect {
+  width: min(5vw, 3.3dvh, 26px);
+}
+.pb-opponents .pb-seat:not(:only-child) .pb-monster {
+  width: 49%;
+}
+.pb-opponents .pb-seat:not(:only-child) .pb-life img {
+  width: 14%;
+}
+.pb-seat .pb-bar b { white-space: nowrap; }

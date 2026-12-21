@@ -1,21 +1,31 @@
 const { status } = require('./effects');
 const { random, moves, countBonuses, swap, playable, shuffle } = require('./board');
 const { arenas, families, elements } = require('./catalog');
-const { cost, frame, effect, resolve, startTurn, finishMove } = require('./engine');
+const { nextIndex, cost, frame, effect, resolve, startTurn, finishMove } = require('./engine');
 const durations = [0, 30, 10, 15, 45, 60];
-function normalizeRoomOptions({ arena, moveSeconds } = {}) {
+const counts = [2, 3, 4];
+function roomPlayerCount({ playerCount } = {}) {
+  return counts.includes(playerCount) ? playerCount : 2;
+}
+function drafting(game) {
+  return game.picks < game.players.length * 2;
+}
+function normalizeRoomOptions({ arena, moveSeconds, playerCount } = {}) {
   const choices = arenas.map((a) => a.name);
   return {
     arena: choices.includes(arena) ? arena : 'Random',
     choices,
+    playerCount: roomPlayerCount({ playerCount }),
+    counts,
     moveSeconds: durations.includes(moveSeconds) ? moveSeconds : 0,
     durations,
   };
 }
 function createGame(players, options) {
-  if (players.length !== 2) throw Error('Prism Beasts vereist twee spelers.');
+  if (!counts.includes(players.length) || (options?.playerCount != null && options.playerCount !== players.length))
+    throw Error('Kies een passend aantal spelers (2, 3 of 4).');
   const { arena: choice, moveSeconds } = normalizeRoomOptions(options);
-  const first = random(2);
+  const first = random(players.length);
   return {
     gameKey: 'prism-beasts',
     arena: choice === 'Random' ? random(arenas.length) : arenas.findIndex((a) => a.name === choice),
@@ -61,7 +71,7 @@ function schedule(game, now) {
     0,
   );
   game.nextNpcAt = now + Math.max(850, playbackMs);
-  if (!game.moveSeconds || game.picks < 4 || game.gameOver || game.players[game.turnIndex].isNpc) return;
+  if (!game.moveSeconds || drafting(game) || game.gameOver || game.players[game.turnIndex].isNpc) return;
   let grace = 0;
   if (game.events.length) {
     game.awaitingPlayback = true;
@@ -72,12 +82,14 @@ function schedule(game, now) {
 function play(game, action, data, now = Date.now()) {
   const player = game.players[game.turnIndex];
   const { id, a, b } = data ?? {};
-  if (game.picks < 4) {
+  if (drafting(game)) {
     if (action !== 'pick' || !available(game).includes(id)) throw Error('Kies een beschikbaar monster.');
     player.team.push({ id, mana: 0, evolved: false });
     game.picks++;
-    game.turnIndex = game.picks < 3 ? 1 - game.first : game.first;
-    if (game.picks === 4) startTurn(game);
+    const n = game.players.length;
+    const offset = Math.min(game.picks, Math.max(0, 2 * n - 1 - game.picks));
+    game.turnIndex = (game.first + offset) % n;
+    if (!drafting(game)) startTurn(game);
   } else {
     if (action === 'swap') {
       const board = swap(game.board, a, b);
@@ -136,7 +148,7 @@ function tick(game, now = Date.now()) {
     return true;
   }
   if (now < game.nextNpcAt) return false;
-  if (game.picks < 4) {
+  if (drafting(game)) {
     const ids = available(game);
     play(game, 'pick', { id: ids[random(ids.length)] });
   } else {
@@ -177,8 +189,9 @@ function serialize(game, requesterId, connected) {
     kind: game.gameKey,
     families,
     elements,
-    available: game.picks < 4 ? available(game) : [],
+    available: drafting(game) ? available(game) : [],
     location: arenas[state.arena],
+    targetIndex: game.gameOver || drafting(game) ? null : nextIndex(game),
     turnPlayerId: game.gameOver ? null : active.id,
     canAct: !game.gameOver && !active.isNpc && active.id === requesterId,
     players: state.players.map((p) => ({ ...p, connected: p.isNpc || !!connected?.get(p.id) })),
@@ -189,7 +202,7 @@ function results(game) {
     const won = p.id === game.winnerId;
     return {
       playerId: p.id,
-      placement: won ? 1 : 2,
+      placement: won ? 1 : p.placement,
       score: Number(won),
       moves: p.movesPlayed,
       won,
@@ -197,4 +210,4 @@ function results(game) {
     };
   });
 }
-module.exports = { createGame, normalizeRoomOptions, handleAction, tick, serialize, results };
+module.exports = { roomPlayerCount, createGame, normalizeRoomOptions, handleAction, tick, serialize, results };
