@@ -22,7 +22,7 @@ function claimMarks(game, claimed, me, enemy) {
 function locked(p, i) {
   return status(p, 'web')?.cells.includes(i);
 }
-function power(game, me, enemy, m, e, apply, show, limit, hit) {
+function power(game, { me, defender, debuff }, m, e, apply, show, limit, hit) {
   const { type, amount: n, turns } = e;
 
   const buff = (p, kind = type, amount = n, duration = turns) =>
@@ -40,7 +40,7 @@ function power(game, me, enemy, m, e, apply, show, limit, hit) {
     case 'leak':
     case 'expose':
     case 'confuse':
-      buff(enemy);
+      buff(debuff());
       break;
     case 'shield':
     case 'reflect':
@@ -68,8 +68,9 @@ function power(game, me, enemy, m, e, apply, show, limit, hit) {
       stamp(type, n, 2);
       break;
     }
-    case 'absorb':
-      if (enemy.effects.length) hit(4);
+    case 'absorb': {
+      const enemy = debuff();
+      if (defender.effects.length) hit(4);
       for (let i = 0; i < n; i++) {
         const donor = richest(enemy);
         if (!donor.mana) break;
@@ -77,8 +78,9 @@ function power(game, me, enemy, m, e, apply, show, limit, hit) {
         grant(me, m, 1);
       }
       break;
+    }
     case 'moon':
-      if (enemy.hp - (m.evolved ? 20 : 15) <= enemy.maxHp / 2) hit(n);
+      if (defender.hp - (m.evolved ? 20 : 15) <= defender.maxHp / 2) hit(n);
       break;
     case 'sweep': {
       const row = random(5),
@@ -113,13 +115,14 @@ function power(game, me, enemy, m, e, apply, show, limit, hit) {
       apply({ type: 'convertTiles', element: 5, amount: n });
       break;
     case 'luck':
-      if (me.hp < enemy.hp) addBerries(me, n, limit);
+      if (me.hp < defender.hp) addBerries(me, n, limit);
       break;
     case 'offer':
       hit(n * me.berries);
       me.berries = 0;
       break;
     case 'rob': {
+      const enemy = debuff();
       const berries = Math.min(n, enemy.berries);
       enemy.berries -= berries;
       addBerries(me, berries, limit);
@@ -136,7 +139,7 @@ function power(game, me, enemy, m, e, apply, show, limit, hit) {
       else hit(6 * n);
       break;
     case 'web':
-      add(enemy, { ...e, cells: shuffle(cells).slice(0, n) }, true);
+      add(debuff(), { ...e, cells: shuffle(cells).slice(0, n) }, true);
       break;
     case 'prism': {
       const tile = game.board[17];
@@ -162,12 +165,14 @@ function power(game, me, enemy, m, e, apply, show, limit, hit) {
       if (odd) stamp(type, n, 1);
       else apply({ type: 'drainMana', amount: n });
       break;
-    case 'seal':
+    case 'seal': {
+      const enemy = debuff();
       for (const target of shuffle([...enemy.team]).slice(0, n)) {
         target.mana = Math.max(0, target.mana - 2);
         add(enemy, { type: 'block', moves: 2, target: target.id }, true);
       }
       break;
+    }
     default:
       return false;
   }

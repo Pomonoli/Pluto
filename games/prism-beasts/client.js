@@ -1,5 +1,5 @@
 import { gameAudio } from './audio.js?v=10';
-import { animateTurn } from './motion.js?v=10';
+import { animateTurn } from './motion.js?v=11';
 export const roomOptions = { bodyClass: 'prism-active' };
 export const customTurnSound = (game) => game.turnPhase === 'intro';
 export const isWinner = ({ game, myId }) => game.winnerId === myId;
@@ -36,7 +36,7 @@ export function renderLobbyOptions({ room, container, E, socket, handleAck }) {
   timer.append(duration);
   container.append(seats, label, timer);
 }
-function describe(skill) {
+function describe(skill, multiplayer = false) {
   return skill
     .map(
       ({ type, amount, width, height, moves, turns, targets, chance, threshold }) =>
@@ -98,8 +98,9 @@ function describe(skill) {
               ? width + ' kolom' + (width === 1 ? '' : 'men') + ' wissen'
               : width + ' × ' + height + ' tegels wissen',
           convertTiles: amount + ' tegels naar Water',
-          tempo:
-            (amount > 0 ? '+1' : '−1') +
+          tempo: amount < 0 && multiplayer
+            ? 'Vorige speler verliest één zet in ' + turns + ' volgende beurt(en)'
+            : (amount > 0 ? '+1' : '−1') +
             ' zet in ' +
             (turns === 1 ? 'je volgende beurt' : 'je volgende ' + turns + ' beurten'),
           block: 'Blokkeert mana voor één willekeurige vijand gedurende ' + moves + ' zetten',
@@ -270,7 +271,7 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
           'p',
           '',
           (f.branches?.[i] ? g.elements[f.branches[i].tile] + ' · ' + f.branches[i].cost + ' mana · ' : '') +
-            describe(f.skills[i]),
+            describe(f.skills[i], g.players.length > 2),
         ),
       );
       stage.append(image('m' + id + i), details);
@@ -652,7 +653,7 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
         'pb-effect',
       );
       badge.ariaLabel = title;
-      badge.style.color = amount < 0 || ['curse', 'block', 'tax'].includes(type) ? '#ffa795' : '#92ffcc';
+      badge.style.color = amount < 0 || ['curse', 'block', 'tax', 'burn', 'trap', 'leak', 'web', 'expose', 'confuse'].includes(type) ? '#ffa795' : '#92ffcc';
       stacks.get(pos).append(badge);
     }
   }
@@ -665,8 +666,11 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
       const { seat, role } = seats[index];
       const active = !s.gameOver && (s.actor ?? s.turnIndex) === index;
       const target = s.targetIndex === index;
+      const split = s.statusIndex !== s.targetIndex;
+      const debuff = split && s.statusIndex === index;
       seat.classList.toggle('pb-active', active);
       seat.classList.toggle('pb-target', target);
+      seat.classList.toggle('pb-debuff', debuff);
       seat.classList.toggle('pb-out', !p.hp);
       role.textContent = !p.hp
         ? index === me && !s.gameOver
@@ -677,8 +681,8 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
           : active
             ? '▶ Beurt'
             : target
-              ? '◎ Doel'
-              : '';
+              ? split ? '◎ Schade' : '◎ Doel'
+              : debuff ? '✦ Status' : '';
       paintEffects(p, teams[index]);
       update(hp[index].firstChild, p.hp, p.maxHp, p.hp + ' HP');
       hp[index].lastChild.textContent = p.berries + '/' + g.location.berryLimit;

@@ -962,6 +962,12 @@ const RELEASES = [
     improvements:[
       "In Prism Beasts staan de monsters bij de teamkeuze van laag naar hoog op manakost, ook binnen elke kleurfilter."
     ]
+  },
+  {
+    version:"1.44.2",
+    improvements:[
+      "In Prism Beasts krijgt de volgende actieve speler schade (rood) en de vorige actieve speler negatieve effecten (paars). Met één tegenstander komen beide bij die speler terecht."
+    ]
   }
 ];
 

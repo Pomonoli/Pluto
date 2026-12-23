@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.44.2 — Schade en negatieve effecten in Prism Beasts
+
+- In Prism Beasts krijgt de volgende actieve speler schade (rood) en de vorige actieve speler negatieve effecten (paars). Met één tegenstander komen beide bij die speler terecht.
+
 ## v1.44.1 — Monsterkeuze op manakost in Prism Beasts
 
 - In Prism Beasts staan de monsters bij de teamkeuze van laag naar hoog op manakost, ook binnen elke kleurfilter.

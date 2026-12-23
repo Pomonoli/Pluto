@@ -2,7 +2,7 @@ const { locked } = require('./powers');
 const { status } = require('./effects');
 const { random, moves, countBonuses, swap, playable, shuffle } = require('./board');
 const { arenas, families, elements, form } = require('./catalog');
-const { nextIndex, berryLimit, advance, frame, effect, resolve, startTurn, finishMove } = require('./engine');
+const { targets, berryLimit, advance, frame, effect, resolve, startTurn, finishMove } = require('./engine');
 const durations = [0, 30, 10, 15, 45, 60];
 const counts = [2, 3, 4];
 function roomPlayerCount({ playerCount } = {}) {
@@ -244,7 +244,7 @@ function serialize(game, requesterId, connected) {
     elements,
     available: drafting(game) ? available(game) : [],
     location: arenas[state.arena],
-    targetIndex: game.gameOver || drafting(game) ? null : nextIndex(game),
+    ...(game.gameOver || drafting(game) ? { targetIndex: null, statusIndex: null } : targets(game)),
     turnPlayerId: game.gameOver ? null : active.id,
     canAct: !game.turnPhase && !game.gameOver && !active.isNpc && active.id === requesterId,
     players: state.players.map((p) => ({ ...p, connected: p.isNpc || !!connected?.get(p.id) })),

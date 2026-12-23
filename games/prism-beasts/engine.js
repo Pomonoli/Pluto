@@ -5,12 +5,28 @@ const { matches, countBonuses, refill, shuffle, random, W, H } = require('./boar
 
 // Commit eliminations only after a whole skill or cascade step. Its secondary
 // effects and animation frames must still point at the original defender.
-function nextIndex({ players, turnIndex }) {
+function nextIndex({ players, turnIndex }, direction = 1) {
   for (let step = 1; step < players.length; step++) {
-    const index = (turnIndex + step) % players.length;
+    const index = (turnIndex + direction * step + players.length) % players.length;
     if (!players[index].placement) return index;
   }
   return null;
+}
+function targets(game) {
+  return { targetIndex: nextIndex(game), statusIndex: nextIndex(game, -1) };
+}
+// Share the same recipients across nested effects. Record actual targeting
+// for playback, including conditional powers that only sometimes drain mana.
+function recipients(game, cast) {
+  const { targetIndex, statusIndex } = cast ?? targets(game);
+  return {
+    me: game.players[game.turnIndex],
+    defender: game.players[targetIndex],
+    debuff() {
+      if (cast) cast.hasDebuff = true;
+      return game.players[statusIndex];
+    },
+  };
 }
 function settle(game) {
   const active = game.players.filter((p) => !p.placement);
@@ -34,26 +50,28 @@ function frame(game, event) {
   game.events.push({
     ...event,
     actor: game.turnIndex,
-    targetIndex: nextIndex(game),
+    ...targets(game),
     board: game.board.slice(),
     marks: { ...game.marks },
     players: structuredClone(game.players),
     moves: game.moves,
   });
+  return game.events.at(-1);
 }
 function clear(game, cells, energy = [], bonusMoves = 0, matched = false) {
   const drops = refill(game.board, new Set(cells));
   frame(game, { type: 'clear', cells, drops, energy, bonusMoves, matched });
 }
-function effect(game, e, source, free = false, strike) {
-  const me = game.players[game.turnIndex],
-    enemy = game.players[nextIndex(game)];
+function effect(game, e, source, free = false, strike, recipientsForCast = recipients(game)) {
+  const { me, defender, debuff } = recipientsForCast;
+  // Negative tempo is a self-cost only in the original duel mode.
+  if (e.type === 'tempo' && e.amount < 0 && game.players.length > 2) e = { ...e, type: 'slow' };
   const board = game.board,
     indices = board.map((_, i) => i);
   switch (e.type) {
     case 'damage':
       if (strike) strike(e.amount);
-      else damage(enemy, e.amount);
+      else damage(defender, e.amount);
       break;
     case 'heal':
       heal(me, e.amount);
@@ -66,12 +84,14 @@ function effect(game, e, source, free = false, strike) {
       grant(me, target, e.amount);
       break;
     }
-    case 'drainMana':
+    case 'drainMana': {
+      const enemy = debuff();
       for (let i = 0; i < e.amount; i++) {
         const target = richest(enemy);
         if (target.mana) target.mana--;
       }
       break;
+    }
     case 'removeTiles': {
       const x = random(W - e.width + 1),
         y = random(H - e.height + 1);
@@ -123,18 +143,17 @@ function effect(game, e, source, free = false, strike) {
         source &&
         power(
           game,
-          me,
-          enemy,
+          recipientsForCast,
           source,
           e,
-          (child) => effect(game, child, source, free, strike),
+          (child) => effect(game, child, source, free, strike, recipientsForCast),
           (event) => frame(game, event),
           berryLimit(game),
           strike,
         )
       )
         return;
-      return special(me, enemy, source, e, free, berryLimit(game));
+      return special(recipientsForCast, source, e, free, berryLimit(game));
   }
 }
 function collect(game, runs) {
@@ -170,12 +189,12 @@ function award(me, claimed, limit, cap = Infinity) {
 }
 
 function attack(game, m, echo) {
-  const me = game.players[game.turnIndex],
-    enemy = game.players[nextIndex(game)];
   if (!echo) m.mana = 0;
   const stage = m.branch ?? Number(echo?.evolved ?? m.evolved);
   m.casts = (m.casts ?? 0) + 1;
-  frame(game, { type: 'attack', id: m.id, stage, free: !!echo });
+  const cast = frame(game, { type: 'attack', id: m.id, stage, free: !!echo, hasDebuff: false });
+  const targetsForCast = recipients(game, cast);
+  const { me, defender: enemy } = targetsForCast;
   const actions = [];
   let raw = 0;
   const follow = status(me, 'follow'),
@@ -183,10 +202,11 @@ function attack(game, m, echo) {
   const bonus =
     (follow?.amount ?? 0) + (status(me, 'fury')?.amount ?? 0) + (status(enemy, 'expose')?.amount ?? 0);
   for (const e of families[m.id].skills[stage]) {
-    const action = effect(game, e, m, !!echo, (n) => (raw += n));
+    const action = effect(game, e, m, !!echo, (n) => (raw += n), targetsForCast);
     if (action) actions.push(action);
   }
-  if (raw > 0) {
+  cast.hasDamage = raw > 0;
+  if (cast.hasDamage) {
     const dodge = status(enemy, 'dodge');
     let loss = Math.max(0, raw + bonus - (confused ? 5 : 0));
     if (dodge) {
@@ -331,4 +351,4 @@ function advance(game, begin) {
     if (game.turnPhase) return;
   }
 }
-module.exports = { nextIndex, berryLimit, advance, frame, effect, resolve, startTurn, finishMove };
+module.exports = { nextIndex, targets, berryLimit, advance, frame, effect, resolve, startTurn, finishMove };

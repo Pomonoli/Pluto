@@ -38,7 +38,7 @@ test('58 unieke aanvallen en 119 transparante WebP-vormen', () => {
     }
 });
 for (const n of [2, 3, 4]) {
-  test(n + ' spelers, elke vorm valt de volgende actieve speler aan', (t) => {
+  test(n + ' spelers, elke vorm verdeelt schade en statussen over de actieve buren', (t) => {
     let seed = 728;
     t.mock.method(Math, 'random', () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
     for (const f of families)
@@ -50,7 +50,13 @@ for (const n of [2, 3, 4]) {
         assert.equal(g.events[0].stage, stage);
         assert.equal(g.events[0].targetIndex, 1);
         assert.ok(g.events.some((e) => e.type === 'hit' && e.id === f.id));
-        assert.ok(g.players.slice(2).every((p) => p.hp === 60 && !p.effects.length));
+        assert.equal(g.events[0].statusIndex, n - 1);
+        assert.ok(g.players.slice(2).every((p) => p.hp === 60));
+        for (const p of g.players.slice(1, -1)) {
+          assert.deepEqual(p.effects, []);
+          assert.deepEqual(p.team.map((x) => x.mana), [3, 4]);
+          assert.equal(p.berries, 3);
+        }
         assert.ok(
           g.players.every(
             (p) => p.hp >= 0 && p.hp <= p.maxHp && p.team.every((x) => Number.isFinite(x.mana)),
@@ -108,7 +114,10 @@ test('web weigert een wissel zonder zetverlies en verdwijnt na de juiste beurt',
   resolve(g);
   g.moves = 0;
   finishMove(g);
-  const p = g.players[1],
+  assert.equal(g.players[1].effects.length, 0);
+  g.moves = 0;
+  finishMove(g);
+  const p = g.players[2],
     a = p.effects.find((e) => e.type === 'web').cells[0];
   assert.throws(() => handleAction(g, p.id, 'swap', { a, b: a % 7 === 6 ? a - 1 : a + 1 }), /vast/);
   assert.equal(g.moves, 2);
@@ -119,15 +128,19 @@ test('web weigert een wissel zonder zetverlies en verdwijnt na de juiste beurt',
 test('brandschade elimineert het doel aan het einde van diens beurt', () => {
   const g = setup(4, 16);
   g.players[1].hp = 8;
+  g.players[3].hp = 3;
   g.players[0].team[0].mana = 4;
   resolve(g);
   g.moves = 0;
   finishMove(g);
   assert.equal(g.players[1].hp, 3);
-  g.moves = 0;
-  finishMove(g);
-  assert.equal(g.players[1].placement, 4);
-  assert.equal(g.turnIndex, 2);
+  for (let turn = 1; turn <= 3; turn++) {
+    assert.equal(g.turnIndex, turn);
+    g.moves = 0;
+    finishMove(g);
+  }
+  assert.equal(g.players[3].placement, 4);
+  assert.equal(g.turnIndex, 0);
 });
 test('aanvalsanimatie houdt de volledige zettijd beschikbaar tot afspeelbevestiging', (t) => {
   let now = 1000;
@@ -154,4 +167,42 @@ test('uitschakeling verwijdert manatoeslag zonder overvolle balk bij toeschouwer
   resolve(g);
   assert.equal(foe.placement, 3);
   assert.equal(foe.team[0].mana, 6);
+});
+
+for (const [id, type] of [
+  [6, 'block'], [9, 'slow'], [12, 'slow'], [13, 'tax'], [14, 'curse'], [21, 'burn'],
+  [31, 'trap'], [44, 'web'], [49, 'confuse'], [50, 'leak'], [54, 'expose'], [55, 'block'],
+]) {
+  test(families[id].attack + ' raakt de vorige speler met ' + type + ' en de volgende met schade', () => {
+    const g = setup(4, id);
+    const [me, next, other, previous] = g.players;
+    previous.hp = 0;
+    previous.placement = 4;
+    me.team[0].mana = form(me.team[0]).cost;
+    resolve(g);
+    const [cast] = g.events;
+    assert.equal(cast.hasDamage, true);
+    assert.equal(cast.hasDebuff, true);
+    assert.equal(cast.statusIndex, 2);
+    assert.ok(next.hp < 60);
+    assert.equal(other.hp, 60);
+    assert.ok(other.effects.some((e) => e.type === type));
+    assert.deepEqual(previous.effects, []);
+    if (id === 21) assert.ok(me.effects.some((e) => e.type === 'shield'));
+  });
+}
+test('tweede aanval na uitschakeling slaat beide uitgeschakelde buren over', () => {
+  const g = setup(4, 4);
+  const [me, next, survivor, previous] = g.players;
+  previous.hp = 0;
+  previous.placement = 4;
+  next.hp = 1;
+  me.team[1].id = 13;
+  for (const m of me.team) m.mana = form(m).cost;
+  resolve(g);
+  const casts = g.events.filter((e) => e.type === 'attack');
+  assert.deepEqual(casts.map((e) => [e.targetIndex, e.statusIndex]), [[1, 2], [2, 2]]);
+  assert.equal(survivor.team.reduce((sum, m) => sum + m.mana, 0), 5);
+  assert.ok(survivor.effects.some((e) => e.type === 'tax'));
+  assert.ok(survivor.hp < 60);
 });

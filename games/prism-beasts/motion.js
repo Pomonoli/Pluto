@@ -25,6 +25,15 @@ function fly(root, source, target, color, kind = 'spark', duration = 315) {
     duration,
   ).onfinish = () => el.remove();
 }
+function floatingNumber(bar, label, color) {
+  const n = document.createElement('strong');
+  n.textContent = label;
+  n.className = 'pb-number';
+  n.style.color = color;
+  bar.appendChild(n);
+  n.animate([{ opacity: 1 }, { transform: 'translateY(-30px)', opacity: 0 }], 760).onfinish = () =>
+    n.remove();
+}
 export async function animateTurn({
   root,
   previous,
@@ -137,7 +146,8 @@ export async function animateTurn({
       beast(id).animate([{ transform: 'none' }, { transform }, { transform: 'none' }], 210 * speed);
       const skill = f.skills[stage];
       const has = (...types) => skill.some((e) => types.includes(e.type));
-      const self = has('reflect', 'shield', 'dodge', 'heal', 'regen') || f.path === 'bloom';
+      const self = f.path === 'bloom' || has('reflect', 'shield', 'dodge', 'heal', 'regen') ||
+        (!event.hasDamage && !event.hasDebuff);
       const target = hp[event.targetIndex],
         source = beast(id),
         color = colors[element];
@@ -145,17 +155,27 @@ export async function animateTurn({
       announce(root, f, stage, color, 470 * speed);
       audio.attack(element, stage, f.path);
       await wait(125 * speed);
+      const statusTarget = hp[event.statusIndex];
+      const separate = event.hasDebuff && (target !== statusTarget || !event.hasDamage);
+      const violet = '#d59aff';
       const reverse = f.path === 'siphon';
-      volley(
-        root,
-        reverse ? target : source,
-        reverse ? source : self ? hp[actor] : target,
-        f,
-        stage,
-        color,
-        travel,
-      );
-      if (has('damage') || !self) strike(root, source, target, element, color, travel);
+      if (separate) {
+        volley(root, source, statusTarget, f, stage, violet, travel);
+        if (reverse) fly(root, statusTarget, source, violet, 'ray', travel);
+      }
+      if (!separate || self) {
+        const fromEnemy = reverse && !separate && event.hasDamage;
+        volley(
+          root,
+          fromEnemy ? target : source,
+          fromEnemy ? source : self ? hp[actor] : target,
+          f,
+          stage,
+          color,
+          travel,
+        );
+      }
+      if (event.hasDamage) strike(root, source, target, element, color, travel);
       if (self)
         hp[actor].animate(
           [
@@ -169,12 +189,24 @@ export async function animateTurn({
         );
       await wait(travel);
       const strong = !!stage || chain >= 3;
-      if (has('damage') || !self) impact(root, target, element, color, strong);
+      if (separate) {
+        impact(root, statusTarget, element, violet, strong);
+        statusTarget.animate(flash, 360 * speed);
+      }
+      if (event.hasDamage) impact(root, target, element, color, strong);
       if (self) impact(root, hp[actor], element, color, strong);
       audio.impact(strong, stage);
       await wait(125 * speed);
     } else if (type === 'hit') {
-      const foe = event.targetIndex;
+      const foe = event.statusIndex;
+      for (const [k, m] of event.players[foe].team.entries()) {
+        const loss = before.players[foe].team[k].mana - m.mana;
+        if (loss > 0) {
+          const bar = beast(m.id, foe).lastChild;
+          bar.animate(flash, 360 * speed);
+          floatingNumber(bar, '−' + loss, '#e3baff');
+        }
+      }
       for (const action of event.actions) {
         const source = beast(id);
         switch (action.type) {
@@ -234,13 +266,7 @@ export async function animateTurn({
     event.players.forEach((p, i) => {
       const delta = p.hp - before.players[i].hp;
       if (!delta) return;
-      const n = document.createElement('strong');
-      n.textContent = (delta > 0 ? '+' : '') + delta;
-      n.className = 'pb-number';
-      n.style.color = delta > 0 ? '#84ff99' : '#ffb3a5';
-      hp[i].firstChild.appendChild(n);
-      n.animate([{ opacity: 1 }, { transform: 'translateY(-30px)', opacity: 0 }], 760).onfinish = () =>
-        n.remove();
+      floatingNumber(hp[i].firstChild, (delta > 0 ? '+' : '') + delta, delta > 0 ? '#84ff99' : '#ffb3a5');
     });
     if (type === 'clear') {
       let landing = 0;

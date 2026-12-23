@@ -32,19 +32,21 @@ function add(p, e, refresh = false) {
 function addBerries(player, amount, limit) {
   player.berries = Math.min(limit, player.berries + amount);
 }
-function special(me, enemy, m, e, free, limit) {
+function special({ me, debuff }, m, e, free, limit) {
   const { type, amount, turns } = e;
   switch (type) {
     case 'tempo':
     case 'slow':
-      add(type === 'tempo' ? me : enemy, { type, amount, turns });
+      add(type === 'tempo' ? me : debuff(), { type, amount, turns });
       break;
     case 'block': {
+      const enemy = debuff();
       const target = enemy.team[random(enemy.team.length)].id;
       add(enemy, { type, target, moves: e.moves }, true);
       return { type, target };
     }
     case 'steal': {
+      const enemy = debuff();
       const donor = richest(enemy);
       const mana = Math.min(amount, donor.mana);
       donor.mana -= mana;
@@ -66,12 +68,13 @@ function special(me, enemy, m, e, free, limit) {
       break;
     }
     case 'tax': {
+      const enemy = debuff();
       const targets = shuffle(enemy.team.map((other) => other.id)).slice(0, e.targets);
       for (const target of targets) add(enemy, { type, target, amount, turns }, true);
       return { type, targets };
     }
     case 'curse':
-      add(enemy, { type, amount, turns }, true);
+      add(debuff(), { type, amount, turns }, true);
       break;
     case 'echo':
       if (free) return;

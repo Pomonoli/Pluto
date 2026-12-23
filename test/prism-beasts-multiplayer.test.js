@@ -45,6 +45,7 @@ for (const n of [2, 3, 4]) {
       assert.equal(g.turnIndex, current);
       for (let left = g.moves; left > 0; left--) {
         assert.equal(serialize(g).targetIndex, next);
+        assert.equal(serialize(g).statusIndex, (current + n - 1) % n);
         if (g.awaitingPlayback) act(g, 'ready');
         assert.equal(tick(g, g.deadline - 1), false);
         assert.equal(tick(g, g.deadline), true);
@@ -65,12 +66,16 @@ for (const n of [3, 4]) {
       const target = (g.first + i) % n;
       const victim = g.players[target];
       victim.hp = 5;
-      victim.berries = 2;
+      const donor = g.players[(g.first + n - 1) % n];
+      donor.berries = 2;
+      if (victim !== donor) victim.berries = 1;
       actor.berries = 4;
       actor.team[0].mana = 3;
       act(g, 'power', { id: 7 });
       assert.equal(victim.hp, 0);
       assert.equal(actor.berries, 2);
+      assert.equal(donor.berries, 0);
+      if (victim !== donor) assert.equal(victim.berries, 1);
       assert.equal(g.events.find((e) => e.type === 'hit').targetIndex, target);
       assert.equal(victim.placement, n - i + 1);
       const view = serialize(g, victim.id);

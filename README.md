@@ -2,9 +2,9 @@
 
 Private, self-hosted minigameplatform voor vrienden, met realtime rooms, accounts, leaderboards en een installeerbare PWA.
 
-## Nieuw in versie 1.44.1
+## Nieuw in versie 1.44.2
 
-In Prism Beasts staan de monsters bij de teamkeuze van laag naar hoog op manakost, ook binnen elke kleurfilter.
+In Prism Beasts krijgt de volgende actieve speler schade (rood) en de vorige actieve speler negatieve effecten (paars). Met één tegenstander komen beide bij die speler terecht.
 
 ## Nieuw in versie 1.44.0
 
