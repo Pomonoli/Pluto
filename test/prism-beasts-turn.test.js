@@ -95,7 +95,7 @@ for (const { name } of arenas) {
     act('power', m);
     assert.equal(me.berries, 0);
     assert.equal(m.mana, limit);
-    const enemy = g.players[(g.first + 1) % 3];
+    const enemy = g.players[(g.first + 2) % 3];
     enemy.berries = 2;
     me.berries = limit - 1;
     effect(g, { type: 'steal', amount: 2 }, m);

@@ -673,6 +673,12 @@ body.prism-active #mobileGameHeader {
 .pb-target .pb-role {
   color: #ffabb1;
 }
+.pb-debuff {
+  box-shadow: inset 0 0 0 2px #c389ff;
+}
+.pb-debuff .pb-role {
+  color: #e3baff;
+}
 .pb-out .pb-team,
 .pb-out .pb-life {
   filter: grayscale(1);
