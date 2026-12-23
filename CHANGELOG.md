@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.44.0 — Prism Beasts groeit naar 58 families
+
+- Prism Beasts heeft nu 58 monsterfamilies met eigen aanvallen, animaties en geluiden. Bekijk de 119 vormen in de selectie en kies tijdens het gevecht hoe Kiemschim evolueert. Nieuwe schilden, statussen en gemarkeerde vakken veranderen je tactiek. De zettimer wacht op aanvallen en kettingreacties.
+
 ## v1.43.1 — Beurtstart en Berry Boost in Prism Beasts
 
 - In Prism Beasts kondigt “Your Turn!” je beurt aan met een kort geluid. Daarna volgen de arena-effecten en kettingreacties. Pas dan kun je spelen en begint de eventuele timer. Extra zetten krijgen geen nieuwe aankondiging.

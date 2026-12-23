@@ -1,3 +1,4 @@
+import { announce, volley } from './signature.js';
 import { strike, impact, combo } from './particles.js';
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 function fly(root, source, target, color, kind = 'spark', duration = 315) {
@@ -44,7 +45,9 @@ export async function animateTurn({
     if (!root.isConnected) return;
     const { type, a, b, cells, id, actor } = event;
     if (before.actor !== undefined && before.actor !== actor) chain = 0;
-    const element = g.families[id]?.tile;
+    const f = g.families[id];
+    const stage = event.stage ?? event.players[actor].team.find((m) => m.id === id)?.branch ?? 0;
+    const element = f?.branches?.[stage]?.tile ?? f?.tile;
     const beast = (i, side = actor) => teams[side].querySelector('[data-id="' + i + '"]');
     const flash = [
       { filter: 'brightness(1)' },
@@ -114,7 +117,9 @@ export async function animateTurn({
       }
       for (const [i, element] of event.energy) {
         const p = event.players[actor];
-        const receiver = p.team.find((m) => g.families[m.id].tile === element);
+        const receiver = p.team.find(
+          (m) => (g.families[m.id].branches?.[m.branch]?.tile ?? g.families[m.id].tile) === element,
+        );
         if (receiver && p.effects.some((e) => e.type === 'block' && e.target === receiver.id)) continue;
         const target = element === 5 ? hp[actor].lastChild : receiver && beast(receiver.id).lastChild;
         if (target) fly(root, tiles[i], target, colors[element]);
@@ -130,28 +135,44 @@ export async function animateTurn({
         'scale(1.15) rotate(6deg)',
       ][element];
       beast(id).animate([{ transform: 'none' }, { transform }, { transform: 'none' }], 210 * speed);
-      await wait(85 * speed);
+      const skill = f.skills[stage];
+      const has = (...types) => skill.some((e) => types.includes(e.type));
+      const self = has('reflect', 'shield', 'dodge', 'heal', 'regen') || f.path === 'bloom';
       const target = hp[event.targetIndex],
+        source = beast(id),
         color = colors[element];
-      const monster = event.players[actor].team.find((m) => m.id === id);
-      const damage = g.families[id].skills[Number(monster.evolved)][0].amount;
-      const strong = damage >= 20 || chain >= 3;
-      const travel = 165 * speed;
-      audio.attack(element);
-      strike(root, beast(id), target, element, color, travel);
-      if (element !== 3)
-        fly(root, beast(id), target, color, ['fire', 'quake', 'wave', 'bolt', 'ray'][element], travel);
-      if (g.families[id].skills[0].some((e) => e.type === 'drainMana'))
-        for (const m of teams[event.targetIndex].querySelectorAll('.pb-monster'))
-          fly(root, m.lastChild, beast(id), colors[element], 'ray');
-      if (g.families[id].skills[0].some((e) => e.type === 'heal'))
+      const travel = 220 * speed;
+      announce(root, f, stage, color, 470 * speed);
+      audio.attack(element, stage, f.path);
+      await wait(125 * speed);
+      const reverse = f.path === 'siphon';
+      volley(
+        root,
+        reverse ? target : source,
+        reverse ? source : self ? hp[actor] : target,
+        f,
+        stage,
+        color,
+        travel,
+      );
+      if (has('damage') || !self) strike(root, source, target, element, color, travel);
+      if (self)
         hp[actor].animate(
-          [{ boxShadow: '0 0 24px #56ff92', background: '#0f9055' }, { boxShadow: 'none' }],
+          [
+            {
+              boxShadow: '0 0 24px ' + color,
+              background: has('heal', 'regen', 'dream') ? '#148553' : '#1c478b',
+            },
+            { boxShadow: 'none' },
+          ],
           420 * speed,
         );
       await wait(travel);
-      impact(root, target, element, color, strong);
-      audio.impact(strong);
+      const strong = !!stage || chain >= 3;
+      if (has('damage') || !self) impact(root, target, element, color, strong);
+      if (self) impact(root, hp[actor], element, color, strong);
+      audio.impact(strong, stage);
+      await wait(125 * speed);
     } else if (type === 'hit') {
       const foe = event.targetIndex;
       for (const action of event.actions) {

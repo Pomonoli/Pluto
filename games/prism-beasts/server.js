@@ -1,6 +1,7 @@
+const { locked } = require('./powers');
 const { status } = require('./effects');
 const { random, moves, countBonuses, swap, playable, shuffle } = require('./board');
-const { arenas, families, elements } = require('./catalog');
+const { arenas, families, elements, form } = require('./catalog');
 const { nextIndex, berryLimit, advance, frame, effect, resolve, startTurn, finishMove } = require('./engine');
 const durations = [0, 30, 10, 15, 45, 60];
 const counts = [2, 3, 4];
@@ -22,7 +23,10 @@ function normalizeRoomOptions({ arena, moveSeconds, playerCount } = {}) {
   };
 }
 function createGame(players, options) {
-  if (!counts.includes(players.length) || (options?.playerCount != null && options.playerCount !== players.length))
+  if (
+    !counts.includes(players.length) ||
+    (options?.playerCount != null && options.playerCount !== players.length)
+  )
     throw Error('Kies een passend aantal spelers (2, 3 of 4).');
   const { arena: choice, moveSeconds } = normalizeRoomOptions(options);
   const first = random(players.length);
@@ -56,7 +60,7 @@ function available(game) {
   return families
     .filter(
       (f) =>
-        !team.some((m) => families[m.id].tile === f.tile) &&
+        !team.some((m) => form(m).tile === f.tile) &&
         game.players.every((p) => !p.team.some((m) => m.id === f.id)),
     )
     .map((f) => f.id);
@@ -88,7 +92,9 @@ function schedule(game, now) {
   game.awaitingPlayback = false;
   const playbackMs = game.events.reduce(
     (ms, event) =>
-      ms + (event.type === 'clear' ? 800 : event.type === 'swap' ? 180 : 500) + (event.bonusMoves ?? 0) * 560,
+      ms +
+      (event.type === 'attack' ? 1100 : event.type === 'clear' ? 900 : event.type === 'swap' ? 180 : 500) +
+      (event.bonusMoves ?? 0) * 560,
     0,
   );
   game.nextNpcAt = now + Math.max(850, playbackMs);
@@ -118,6 +124,7 @@ function play(game, action, data, now = Date.now()) {
     if (!drafting(game)) begin(game);
   } else {
     if (action === 'swap') {
+      if (locked(player, a) || locked(player, b)) throw Error('Deze tegel zit vast.');
       const board = swap(game.board, a, b);
       if (!board) throw Error('Kies twee horizontaal of verticaal aangrenzende tegels.');
       game.events = [];
@@ -128,14 +135,26 @@ function play(game, action, data, now = Date.now()) {
       const m = player.team.find((m) => m.id === id);
       if (!m || player.berries < berryLimit(game)) throw Error('Onvoldoende berries of ongeldig monster.');
       if (m.evolved && status(player, 'block', id)) throw Error('Mana is geblokkeerd.');
+      const branches = families[id].branches;
+      let branch;
+      if (branches && !m.evolved) {
+        const valid = branches
+          .map((b, i) =>
+            b && !player.team.some((other) => other !== m && form(other).tile === b.tile) ? i : null,
+          )
+          .filter(Boolean);
+        branch = player.isNpc ? valid[random(valid.length)] : data.branch;
+        if (!valid.includes(branch)) throw Error('Kies een evolutie met een ander element dan je partner.');
+      }
       game.events = [];
       player.berries -= berryLimit(game);
       game.moves--;
       if (m.evolved) {
-        effect(game, { type: 'grantMana', element: families[id].tile, amount: berryLimit(game) });
+        effect(game, { type: 'grantMana', element: form(m).tile, amount: berryLimit(game) });
         frame(game, { type: 'boost', id });
       } else {
         m.evolved = true;
+        if (branch) m.branch = branch;
         frame(game, { type: 'evolve', id });
       }
     } else throw Error('Onbekende actie.');
@@ -190,7 +209,7 @@ function tick(game, now = Date.now()) {
       p.team.find((m) => !m.evolved && p.berries >= berryLimit(game)) ??
       p.team.find((m) => !status(p, 'block', m.id) && p.berries >= berryLimit(game));
     // Randomize ties so a quiet board cannot trap the NPC in the same swap.
-    const choices = shuffle(moves(game.board));
+    const choices = shuffle(moves(game.board).filter(({ a, b }) => !locked(p, a) && !locked(p, b)));
     const best = choices
       .filter(({ a, b }) => game.board[a] !== game.board[b])
       .map((move) => ({
@@ -198,7 +217,7 @@ function tick(game, now = Date.now()) {
         value: move.runs.reduce(
           (n, { element, cells }) =>
             n +
-            (p.team.some((m) => families[m.id].tile === element && !status(p, 'block', m.id))
+            (p.team.some((m) => form(m).tile === element && !status(p, 'block', m.id))
               ? cells.length * 3
               : element === 5
                 ? 5
@@ -244,4 +263,12 @@ function results(game) {
     };
   });
 }
-module.exports = { roomPlayerCount, createGame, normalizeRoomOptions, handleAction, tick, serialize, results };
+module.exports = {
+  roomPlayerCount,
+  createGame,
+  normalizeRoomOptions,
+  handleAction,
+  tick,
+  serialize,
+  results,
+};

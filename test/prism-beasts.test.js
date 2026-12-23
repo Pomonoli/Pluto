@@ -299,7 +299,7 @@ test('een grote mana-toekenning activeert elke vorm hoogstens één keer', () =>
       assert.equal(monster.mana, family.cost);
       resolve(g);
       assert.equal(g.events.find((e) => e.type === 'attack').players[g.first].team[0].mana, 0);
-      if (!family.skills[Number(evolved)].some((e) => e.type === 'gather')) assert.equal(monster.mana, 0);
+      if (!family.skills[Number(evolved)].some((e) => ['gather','tide','charge','absorb'].includes(e.type))) assert.equal(monster.mana, 0);
       assert.equal(g.events.filter((e) => e.type === 'attack').length, 1);
     }
 });

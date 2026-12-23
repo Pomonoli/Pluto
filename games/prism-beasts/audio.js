@@ -43,10 +43,28 @@ export function gameAudio(state) {
         voice(hz * 2, hz * 2, 0.24, 0.009, 'triangle', i * 0.085);
       });
     },
-    attack(element) {
+    attack(element, stage, path) {
+      const hz = {
+        spiral: 330,
+        orbit: 494,
+        wave: 294,
+        fork: 587,
+        leap: 440,
+        column: 196,
+        bloom: 659,
+        guard: 220,
+        siphon: 392,
+        pinch: 247,
+      }[path];
+      voice(hz, path === 'siphon' ? hz / 3 : hz * 1.5, 0.24, 0.035, 'triangle');
+      if (stage) {
+        voice(hz / 2, hz, 0.34, 0.052, 'triangle', 0.04);
+        voice(hz * 1.5, hz * 2, 0.21, 0.023, 'sine', 0.13);
+      }
       attacks[element]();
     },
-    impact(strong) {
+    impact(strong, stage) {
+      if (stage) voice(98, 36, 0.36, 0.085, 'sine');
       voice(strong ? 170 : 130, 42, strong ? 0.3 : 0.18, strong ? 0.105 : 0.065, 'triangle');
       voice(650, 120, 0.075, 0.025);
     },

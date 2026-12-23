@@ -647,7 +647,7 @@ body.prism-active #mobileGameHeader {
   justify-content: space-between;
   padding: 0 5%;
   gap: 4px;
-  font-size: .82em;
+  font-size: 0.82em;
   text-shadow: 0 1px 3px #000;
 }
 .pb-name {
@@ -660,14 +660,23 @@ body.prism-active #mobileGameHeader {
 }
 .pb-active {
   background: #37280980;
-  box-shadow: inset 0 0 0 2px #ffd26b, 0 0 10px #ffc54455;
+  box-shadow:
+    inset 0 0 0 2px #ffd26b,
+    0 0 10px #ffc54455;
 }
-.pb-active .pb-role { color: #ffdf83; }
-.pb-target { box-shadow: inset 0 0 0 2px #ff7982; }
-.pb-target .pb-role { color: #ffabb1; }
-.pb-out .pb-team, .pb-out .pb-life {
+.pb-active .pb-role {
+  color: #ffdf83;
+}
+.pb-target {
+  box-shadow: inset 0 0 0 2px #ff7982;
+}
+.pb-target .pb-role {
+  color: #ffabb1;
+}
+.pb-out .pb-team,
+.pb-out .pb-life {
   filter: grayscale(1);
-  opacity: .55;
+  opacity: 0.55;
 }
 .pb-opponents .pb-seat:not(:only-child) {
   font-size: clamp(11px, min(3.2vw, 1.75dvh), 15px);
@@ -681,7 +690,9 @@ body.prism-active #mobileGameHeader {
 .pb-opponents .pb-seat:not(:only-child) .pb-life img {
   width: 14%;
 }
-.pb-seat .pb-bar b { white-space: nowrap; }
+.pb-seat .pb-bar b {
+  white-space: nowrap;
+}
 
 .pb-intro {
   position: absolute;
@@ -690,26 +701,70 @@ body.prism-active #mobileGameHeader {
   width: 96%;
   height: fit-content;
   z-index: 4;
-  padding: .55em 0;
+  padding: 0.55em 0;
   text-align: center;
   font-size: min(8vw, 4.8dvh, 46px);
   font-weight: 900;
-  letter-spacing: .025em;
+  letter-spacing: 0.025em;
   color: #fffbe3;
-  text-shadow: 0 2px 3px #241352, 0 0 16px #aeeaff;
+  text-shadow:
+    0 2px 3px #241352,
+    0 0 16px #aeeaff;
   background:
     linear-gradient(90deg, transparent, #9cfaff, #ffe592, #9cfaff, transparent) top / 100% 2px no-repeat,
     linear-gradient(90deg, transparent, #9cfaff, #ffe592, #9cfaff, transparent) bottom / 100% 2px no-repeat,
     linear-gradient(90deg, transparent, #121443f5 15%, #342368fa, #121443f5 85%, transparent);
   pointer-events: none;
 }
-.pb-intro::before, .pb-intro::after {
+.pb-intro::before,
+.pb-intro::after {
   content: '';
   display: inline-block;
-  margin: 0 .65em;
-  width: .42em;
-  height: .42em;
+  margin: 0 0.65em;
+  width: 0.42em;
+  height: 0.42em;
   rotate: 45deg;
   background: conic-gradient(#fffbaa, #ffb500, #ff8400, #ffe04d, #fffbaa);
   box-shadow: 0 0 12px #ffd26b;
+}
+.pb-sign {
+  color: #ffe599;
+  font-weight: 750;
+  margin-top: 0.2em;
+}
+.pb-tile[data-mark]:not([data-mark=''])::after {
+  content: attr(data-mark);
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+  color: #fff9b4;
+  background: #14102de6;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  width: 1.35em;
+  line-height: 1.35;
+  font-size: min(3.6vw, 2dvh);
+}
+.pb-tile[data-mark='▦'] {
+  opacity: 0.58;
+  box-shadow: inset 0 0 0 2px gold;
+}
+.pb-intro.pb-cast {
+  pointer-events: none;
+  font-size: min(5.6vw, 3.8dvh, 34px);
+  text-shadow:
+    0 2px 3px #100729,
+    0 0 14px var(--aura);
+  top: -19%;
+}
+.pb-rune {
+  position: fixed;
+  z-index: 30;
+  pointer-events: none;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow:
+    0 0 7px currentColor,
+    0 0 14px currentColor;
 }

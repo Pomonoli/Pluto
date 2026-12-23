@@ -1,11 +1,11 @@
-const { families } = require('./catalog');
+const { form } = require('./catalog');
 const { random, shuffle } = require('./board');
 
 function status(p, type, target) {
   return p.effects.find((e) => e.type === type && e.target === target);
 }
 function manaCost(p, m) {
-  return families[m.id].cost + (status(p, 'tax', m.id)?.amount ?? 0);
+  return form(m).cost + (status(p, 'tax', m.id)?.amount ?? 0);
 }
 function grant(p, m, amount) {
   if (!m || status(p, 'block', m.id)) return 0;
@@ -82,4 +82,4 @@ function special(me, enemy, m, e, free, limit) {
   }
   return { type };
 }
-module.exports = { status, manaCost, grant, richest, heal, damage, special, addBerries };
+module.exports = { status, manaCost, grant, richest, heal, damage, special, add, addBerries };

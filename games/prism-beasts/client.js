@@ -1,5 +1,5 @@
-import { gameAudio } from './audio.js';
-import { animateTurn } from './motion.js';
+import { gameAudio } from './audio.js?v=10';
+import { animateTurn } from './motion.js?v=10';
 export const roomOptions = { bodyClass: 'prism-active' };
 export const customTurnSound = (game) => game.turnPhase === 'intro';
 export const isWinner = ({ game, myId }) => game.winnerId === myId;
@@ -41,6 +41,56 @@ function describe(skill) {
     .map(
       ({ type, amount, width, height, moves, turns, targets, chance, threshold }) =>
         ({
+          burn: amount + ' brandschade aan het einde van ' + turns + ' vijandelijke beurten',
+          brand: amount + ' kerven voor 3 schade per gematcht vak',
+          frost: amount + ' sneeuwvlokken voor 2 schade per gematcht vak',
+          shuffleElement: 'Herschikt vuurtegels',
+          absorb: 'Steelt tot ' + amount + ' mana en doet 4 extra schade bij een vijandelijke status',
+          shield: 'Blokkeert ' + amount + ' aanvalsschade tot je tweede volgende beurt',
+          moon: 'Nog ' + amount + ' schade als de vijand na de klap op halve HP of lager staat',
+          sweep: amount === 1 ? 'Wist een rij' : 'Wist een rij en kolom',
+          tide:
+            'Oogst ' +
+            (amount === 35 ? 'alle' : 'tot 3') +
+            ' watertegels (max. 2 mana) of maakt er 2 als er geen zijn',
+          growth: '+' + amount + ' schade per eerdere aanval (max. 4)',
+          follow: 'Opvolgaanvallen doen +' + amount + ' schade in deze en de volgende beurt',
+          rage: '+' + amount + ' schade bij halve HP of minder',
+          shift: 'Afwisselend +' + amount + ' schade en +2 mana',
+          trap: amount + ' schade per vijandelijke zet gedurende ' + turns + ' beurt(en)',
+          flow: '+' + amount + ' mana per eigen gematcht element per golf, deze en volgende beurt',
+          ammo: '+' + amount + ' schade per groene tegel op het bord (max. 6)',
+          convertBerry: amount + ' tegels worden berries',
+          luck: 'Bij achterstand na herstel +' + amount + ' berry(s)',
+          offer: 'Offert alle berries voor ' + amount + ' schade per stuk',
+          rob: 'Steelt tot ' + amount + ' berry(s)',
+          reflect: 'Kaatst tot ' + amount + ' aanvalsschade terug tot je tweede volgende beurt',
+          harvest: 'Oogst alle berries' + (amount ? ' en geneest ' + amount + ' HP per overschot' : ''),
+          resonance:
+            'Oogst echovakken en plaatst er ' + amount + ' (2 schade per match of oogst, max. 6 bij oogst)',
+          slime:
+            'Oogst slijm en plaatst ' +
+            amount +
+            ' vakken (groeit tot 7, 2 schade per match of oogst, max. 6 bij oogst)',
+          switchMode:
+            'Afwisselend een extra zet in ' + amount + ' volgende beurt(en) en +' + 6 * amount + ' schade',
+          web: 'Zet ' + amount + ' vakken vast voor ' + turns + ' vijandelijke beurt(en)',
+          dodge: 'Ontwijkt ' + amount + ' aanval(len) tot je tweede volgende beurt',
+          fury: '+' + amount + ' aanvalsschade gedurende ' + turns + ' eigen beurten vanaf nu',
+          prism:
+            'Middenvak geeft ' +
+            amount * 2 +
+            ' schade, groen evenveel HP, blauw 2 mana, geel een extra zet volgende beurt of berry +1',
+          dream: amount === 5 ? '+5 HP' : 'Afwisselend +25 HP en 20 schade',
+          confuse: '−5 vijandelijke aanvalsschade gedurende ' + turns + ' beurt(en)',
+          leak: '−' + amount + ' vijandelijke mana aan het einde van 2 beurten',
+          charge: 'Kringloop van 1–3 ladingen, elk +' + amount + ' schade en HP en 1 mana',
+          illusion:
+            'Afwisselend ' + amount + ' manavakken plaatsen (+1 bij match) en ' + amount + ' mana wegnemen',
+          expose: 'Vijand ontvangt +' + amount + ' aanvalsschade gedurende ' + turns + ' beurt(en)',
+          seal: '−2 mana en 2 zetten manablokkade voor ' + amount + ' vijand(en)',
+          fountain:
+            '+1 mana bij de volgende 2 beurtstarts voor ' + (amount === 1 ? 'dit monster' : 'beide monsters'),
           damage: amount + ' schade',
           heal: '+' + amount + ' HP',
           removeTiles:
@@ -64,7 +114,7 @@ function describe(skill) {
           berries: '+' + amount + (amount === 1 ? ' berry' : ' berries'),
           regen: '+' + amount + ' HP aan het einde van ' + turns + ' eigen beurten, vanaf nu',
           partner: '+' + amount + ' mana voor je andere monster',
-          slow: 'Tegenstander verliest één zet in de volgende beurt',
+          slow: 'Tegenstander verliest één zet in ' + turns + ' volgende beurt(en)',
           gather: 'Verzamelt ' + amount + ' willekeurige tegels',
           tax:
             '+' +
@@ -153,6 +203,7 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
     };
     root.append(dialog);
     dialog.showModal();
+    dialog.scrollTop = 0;
   }
   function settings() {
     const audio = button('', () => {
@@ -190,7 +241,11 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
   let busy = false;
 
   function manaCost(p, id) {
-    return g.families[id].cost + (p?.effects.find((e) => e.type === 'tax' && e.target === id)?.amount ?? 0);
+    const m = p?.team.find((m) => m.id === id);
+    return (
+      (g.families[id].branches?.[m?.branch]?.cost ?? g.families[id].cost) +
+      (p?.effects.find((e) => e.type === 'tax' && e.target === id)?.amount ?? 0)
+    );
   }
   function blocked(p, id) {
     return p.effects.some((e) => e.type === 'block' && e.target === id);
@@ -198,17 +253,46 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
   function info(id, owner) {
     const f = g.families[id],
       m = owner?.team.find((m) => m.id === id);
-    const items = [E('b', '', f.element + ' · ' + manaCost(owner, id) + ' mana')];
+    const items = [
+      E(
+        'b',
+        '',
+        (g.elements[f.branches?.[m?.branch]?.tile] ?? f.element) + ' · ' + manaCost(owner, id) + ' mana',
+      ),
+    ];
     f.names.forEach((name, i) => {
       const stage = E('div', 'pb-stage');
       const details = E('div');
-      details.append(E('b', '', name), E('p', '', describe(f.skills[i])));
+      details.append(
+        E('b', '', name),
+        E('div', 'pb-sign', f.attack + (i ? '+' : '')),
+        E(
+          'p',
+          '',
+          (f.branches?.[i] ? g.elements[f.branches[i].tile] + ' · ' + f.branches[i].cost + ' mana · ' : '') +
+            describe(f.skills[i]),
+        ),
+      );
       stage.append(image('m' + id + i), details);
       items.push(stage);
+      if (f.branches?.[i] && owner?.hp && owner === g.players[me] && !m.evolved && g.picks === totalPicks) {
+        const clash = owner.team.some(
+          (other) => other !== m && g.families[other.id].tile === f.branches[i].tile,
+        );
+        const choice = button(
+          clash
+            ? 'Zelfde element als je partner'
+            : 'Kies ' + name + ' · ' + g.location.berryLimit + ' berries · 1 zet',
+          () => action('power', { id, branch: i, revision: g.revision }),
+          'pb-primary',
+        );
+        choice.disabled = clash || busy || !g.canAct || owner.berries < g.location.berryLimit;
+        items.push(choice);
+      }
     });
     if (!owner && g.canAct && g.available.includes(id))
       items.push(button('Kies ' + f.names[0], () => action('pick', { id }), 'pb-primary'));
-    if (g.picks === totalPicks && owner?.hp && owner === g.players[me]) {
+    if ((!f.branches || m?.evolved) && g.picks === totalPicks && owner?.hp && owner === g.players[me]) {
       const cost = g.location.berryLimit;
       const power = button(
         (m.evolved ? 'Berry Boost +' + cost + ' mana' : 'Evolueer') + ' · ' + cost + ' berries · 1 zet',
@@ -218,7 +302,7 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
       power.disabled = !g.canAct || owner.berries < cost || busy || (m.evolved && blocked(owner, id));
       items.push(power);
     }
-    popup(f.names[Number(!!m?.evolved)], ...items);
+    popup(f.names[m?.branch ?? Number(!!m?.evolved)], ...items);
   }
   if (g.picks < totalPicks) {
     shell.classList.add('pb-draft');
@@ -247,7 +331,7 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
         symbol.className = 'pb-symbol';
         card.append(
           symbol,
-          image('m' + id + '0'),
+          Object.assign(image('m' + id + '0'), { loading: 'lazy' }),
           E('b', '', f.names[0]),
           E('span', '', f.cost + ' mana'),
           E(
@@ -259,7 +343,7 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
                 : owner.name
               : !g.available.includes(id)
                 ? 'Zelfde element'
-                : f.skills.map((skill) => skill[0].amount).join(' → ') + ' schade',
+                : f.attack,
           ),
         );
         card.disabled = !g.available.includes(id);
@@ -361,12 +445,12 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
         shell.append(banner);
         audio.yourTurn();
         const frames = reduced()
-          ? [{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .85 }, { opacity: 0 }]
+          ? [{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }]
           : [
               { opacity: 0, transform: 'translateY(16px) scale(.8)' },
-              { opacity: 1, transform: 'translateY(0) scale(1.05)', offset: .25 },
-              { transform: 'scale(1)', offset: .4 },
-              { opacity: 1, transform: 'scale(1)', offset: .76 },
+              { opacity: 1, transform: 'translateY(0) scale(1.05)', offset: 0.25 },
+              { transform: 'scale(1)', offset: 0.4 },
+              { opacity: 1, transform: 'scale(1)', offset: 0.76 },
               { opacity: 0, transform: 'translateY(-12px) scale(1.08)' },
             ];
         await banner.animate(frames, { duration: 1250, easing: 'ease-in-out' }).finished.catch(() => {});
@@ -444,6 +528,10 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
     tiles[i]?.classList.add('pb-selected');
   }
   function attempt(a, b) {
+    if ([a, b].some((i) => tiles[i]?.dataset.mark === '▦')) {
+      select(null);
+      return;
+    }
     if (busy || !g.canAct) return;
     if (Math.abs((a % 7) - (b % 7)) + Math.abs(Math.floor(a / 7) - Math.floor(b / 7)) !== 1) {
       select(a === b ? null : b);
@@ -494,6 +582,19 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
   function paintEffects(p, row) {
     row.querySelectorAll('.pb-effects').forEach((el) => el.remove());
     const icons = {
+      burn: ['♨', 'Brandschade'],
+      shield: ['⬡', 'Schild'],
+      dodge: ['➳', 'Ontwijking'],
+      reflect: ['◇', 'Reflectie'],
+      trap: ['◎', 'Kolk'],
+      flow: ['≋', 'Stroom'],
+      follow: ['◈', 'Opvolging'],
+      fury: ['ϟ', 'Lading'],
+      web: ['▦', 'Spanningsnet'],
+      leak: ['−', 'Manaverlies'],
+      expose: ['◉', 'Kwetsbaar'],
+      confuse: ['?', 'Verward'],
+      fountain: ['✦', 'Sterrenbron'],
       block: ['🔒', 'Mana geblokkeerd'],
       tax: ['↑', 'Hogere manakost'],
       regen: ['✚', 'Herstel'],
@@ -525,20 +626,25 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
             const duration = e.moves
               ? e.moves + (e.moves === 1 ? ' zet' : ' zetten')
               : e.turns + (e.turns === 1 ? ' beurt' : ' beurten');
-            const detail = {
-              block: 'Geen mana-inname',
-              tax: 'Manakost +' + e.amount,
-              regen: '+' + e.amount + ' HP aan het einde van de beurt',
-              curse: '−' + e.amount + ' HP per eigen aanval',
-              echo: describe([e]),
-              tempo: (e.amount > 0 ? '+1' : '−1') + ' zet per beurt',
-              slow: '−1 zet per beurt',
-            }[type];
+            const detail =
+              {
+                block: 'Geen mana-inname',
+                tax: 'Manakost +' + e.amount,
+                regen: '+' + e.amount + ' HP aan het einde van de beurt',
+                curse: '−' + e.amount + ' HP per eigen aanval',
+                echo: describe([e]),
+                tempo: (e.amount > 0 ? '+1' : '−1') + ' zet per beurt',
+                slow: '−1 zet per beurt',
+              }[type] ?? describe([e]);
             return E('p', '', detail + ' · nog ' + duration);
           });
           popup(
             title,
-            E('b', '', pos < 0 ? p.name : g.families[target].names[Number(p.team[pos].evolved)]),
+            E(
+              'b',
+              '',
+              pos < 0 ? p.name : g.families[target].names[p.team[pos].branch ?? Number(p.team[pos].evolved)],
+            ),
             ...lines,
           );
         },
@@ -562,15 +668,26 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
       seat.classList.toggle('pb-target', target);
       seat.classList.toggle('pb-out', !p.hp);
       role.textContent = !p.hp
-        ? index === me && !s.gameOver ? 'Toeschouwer' : 'Uit'
-        : s.gameOver ? 'Winst' : active ? '▶ Beurt' : target ? '◎ Doel' : '';
+        ? index === me && !s.gameOver
+          ? 'Toeschouwer'
+          : 'Uit'
+        : s.gameOver
+          ? 'Winst'
+          : active
+            ? '▶ Beurt'
+            : target
+              ? '◎ Doel'
+              : '';
       paintEffects(p, teams[index]);
       update(hp[index].firstChild, p.hp, p.maxHp, p.hp + ' HP');
       hp[index].lastChild.textContent = p.berries + '/' + g.location.berryLimit;
       p.team.forEach((m, k) => {
         const el = teams[index].children[k],
           cost = manaCost(p, m.id);
-        const src = assets + 'm' + m.id + Number(m.evolved) + '.webp';
+        const tile = g.families[m.id].branches?.[m.branch]?.tile ?? g.families[m.id].tile;
+        el.lastChild.firstChild.style.backgroundColor = colors[tile];
+        el.ariaLabel = g.families[m.id].names[m.branch ?? Number(m.evolved)] + ' · ' + g.elements[tile];
+        const src = assets + 'm' + m.id + (m.branch ?? Number(m.evolved)) + '.webp';
         if (el.firstChild.getAttribute('src') !== src) el.firstChild.src = src;
         update(el.lastChild, m.mana, cost, m.mana + '/' + cost);
         el.classList.toggle(
@@ -585,6 +702,18 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
     });
     s.board.forEach((id, i) => {
       const el = tiles[i];
+      const mark = s.marks?.[i];
+      const web = s.players[s.actor ?? s.turnIndex].effects.find((e) => e.type === 'web')?.cells.includes(i);
+      el.dataset.mark = web
+        ? '▦'
+        : ({ brand: '✘', frost: '❄', slime: '●', resonance: '♫', illusion: '✦' }[mark?.kind] ?? '');
+      el.title = web
+        ? 'Vastgezet'
+        : mark
+          ? mark.kind === 'illusion'
+            ? '+1 mana bij match'
+            : mark.amount + ' schade bij match'
+          : '';
       if (el.dataset.type === String(id)) return;
       el.dataset.type = id;
       el.style.setProperty('--color', colors[id]);

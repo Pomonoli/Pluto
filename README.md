@@ -2,13 +2,9 @@
 
 Private, self-hosted minigameplatform voor vrienden, met realtime rooms, accounts, leaderboards en een installeerbare PWA.
 
-## Nieuw in versie 1.43.1
+## Nieuw in versie 1.44.0
 
-In Prism Beasts kondigt “Your Turn!” je beurt aan met een kort geluid. Daarna volgen de arena-effecten en kettingreacties. Pas dan kun je spelen en begint de eventuele timer. In Emerald Grove bewaar je maximaal drie berries. Evolueren en Berry Boost kosten er drie. De boost geeft drie mana.
-
-## Nieuw in versie 1.43.0
-
-Speel Prism Beasts met twee, drie of vier spelers. Je valt met de klok mee de volgende actieve speler aan. Wie uitvalt kan blijven kijken tot de laatste speler wint.
+Prism Beasts heeft nu 58 monsterfamilies met eigen aanvallen, animaties en geluiden. Bekijk de 119 vormen in de selectie en kies tijdens het gevecht hoe Kiemschim evolueert. Nieuwe schilden, statussen en gemarkeerde vakken veranderen je tactiek. De zettimer wacht op aanvallen en kettingreacties.
 
 ## Nieuw in versie 1.0.0
 

@@ -30,7 +30,7 @@ function seed(t, x = 12345) {
 test('draft laat dezelfde kleur bij de tegenstander toe, nooit dezelfde familie of eigen dubbele kleur', () => {
   const g = createGame(people, { arena: 'Coral Coast' });
   const pick = (id) => handleAction(g, g.players[g.turnIndex].id, 'pick', { id });
-  assert.equal(serialize(g, 'a').available.length, 16);
+  assert.equal(serialize(g, 'a').available.length, 58);
   pick(5);
   assert.throws(() => pick(5));
   pick(12);

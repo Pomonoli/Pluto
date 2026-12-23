@@ -1,5 +1,6 @@
 const { status, manaCost, grant, richest, heal, damage, special, addBerries } = require('./effects');
-const { families, arenas } = require('./catalog');
+const { power, claimMarks, mark } = require('./powers');
+const { families, arenas, form } = require('./catalog');
 const { matches, countBonuses, refill, shuffle, random, W, H } = require('./board');
 
 // Commit eliminations only after a whole skill or cascade step. Its secondary
@@ -17,6 +18,8 @@ function settle(game) {
   if (!defeated) return;
   defeated.placement = active.length;
   defeated.effects = [];
+  // A defeated monster can lose its tax while carrying more than its normal capacity.
+  for (const m of defeated.team) m.mana = Math.min(m.mana, manaCost(defeated, m));
   if (active.length === 2) {
     const winner = active.find((p) => p.hp);
     game.gameOver = true;
@@ -33,6 +36,7 @@ function frame(game, event) {
     actor: game.turnIndex,
     targetIndex: nextIndex(game),
     board: game.board.slice(),
+    marks: { ...game.marks },
     players: structuredClone(game.players),
     moves: game.moves,
   });
@@ -41,14 +45,15 @@ function clear(game, cells, energy = [], bonusMoves = 0, matched = false) {
   const drops = refill(game.board, new Set(cells));
   frame(game, { type: 'clear', cells, drops, energy, bonusMoves, matched });
 }
-function effect(game, e, source, free = false) {
+function effect(game, e, source, free = false, strike) {
   const me = game.players[game.turnIndex],
     enemy = game.players[nextIndex(game)];
   const board = game.board,
     indices = board.map((_, i) => i);
   switch (e.type) {
     case 'damage':
-      damage(enemy, e.amount);
+      if (strike) strike(e.amount);
+      else damage(enemy, e.amount);
       break;
     case 'heal':
       heal(me, e.amount);
@@ -57,7 +62,7 @@ function effect(game, e, source, free = false) {
       game.moves += e.amount;
       break;
     case 'grantMana': {
-      const target = me.team.find((m) => families[m.id].tile === e.element);
+      const target = me.team.find((m) => form(m).tile === e.element);
       grant(me, target, e.amount);
       break;
     }
@@ -103,14 +108,32 @@ function effect(game, e, source, free = false) {
       }
       break;
     }
+    case 'erase':
+      clear(game, e.cells);
+      break;
     case 'gather': {
-      const cells = shuffle(indices).slice(0, e.amount);
+      const cells = e.cells ?? shuffle(indices).slice(0, e.amount);
       const claimed = new Map(cells.map((i) => [i, board[i]]));
-      award(me, claimed, berryLimit(game));
+      award(me, claimed, berryLimit(game), e.cap);
       clear(game, cells, [...claimed]);
       break;
     }
     default:
+      if (
+        source &&
+        power(
+          game,
+          me,
+          enemy,
+          source,
+          e,
+          (child) => effect(game, child, source, free, strike),
+          (event) => frame(game, event),
+          berryLimit(game),
+          strike,
+        )
+      )
+        return;
       return special(me, enemy, source, e, free, berryLimit(game));
   }
 }
@@ -124,10 +147,14 @@ function collect(game, runs) {
     if (arena.match?.element === element) effect(game, arena.match.effect);
     for (const i of cells) if (!claimed.has(i)) claimed.set(i, element);
   }
+  claimMarks(game, claimed, me, game.players[nextIndex(game)]);
+  const flow = status(me, 'flow');
+  if (flow)
+    for (const m of me.team) if (runs.some((r) => r.element === form(m).tile)) grant(me, m, flow.amount);
   award(me, claimed, berryLimit(game));
   clear(game, [...claimed.keys()], [...claimed], bonusMoves, true);
 }
-function award(me, claimed, limit) {
+function award(me, claimed, limit, cap = Infinity) {
   // Each cascade grants one batch per element, including intersecting runs only once.
   const amounts = new Map();
   for (const element of claimed.values()) amounts.set(element, (amounts.get(element) ?? 0) + 1);
@@ -136,8 +163,8 @@ function award(me, claimed, limit) {
     else
       grant(
         me,
-        me.team.find((m) => families[m.id].tile === element),
-        amount,
+        me.team.find((m) => form(m).tile === element),
+        Math.min(amount, cap),
       );
   }
 }
@@ -146,11 +173,39 @@ function attack(game, m, echo) {
   const me = game.players[game.turnIndex],
     enemy = game.players[nextIndex(game)];
   if (!echo) m.mana = 0;
-  frame(game, { type: 'attack', id: m.id, free: !!echo });
+  const stage = m.branch ?? Number(echo?.evolved ?? m.evolved);
+  m.casts = (m.casts ?? 0) + 1;
+  frame(game, { type: 'attack', id: m.id, stage, free: !!echo });
   const actions = [];
-  for (const e of families[m.id].skills[Number(echo?.evolved ?? m.evolved)]) {
-    const action = effect(game, e, m, !!echo);
+  let raw = 0;
+  const follow = status(me, 'follow'),
+    confused = status(me, 'confuse');
+  const bonus =
+    (follow?.amount ?? 0) + (status(me, 'fury')?.amount ?? 0) + (status(enemy, 'expose')?.amount ?? 0);
+  for (const e of families[m.id].skills[stage]) {
+    const action = effect(game, e, m, !!echo, (n) => (raw += n));
     if (action) actions.push(action);
+  }
+  if (raw > 0) {
+    const dodge = status(enemy, 'dodge');
+    let loss = Math.max(0, raw + bonus - (confused ? 5 : 0));
+    if (dodge) {
+      loss = 0;
+      dodge.amount--;
+    }
+    for (const kind of ['shield', 'reflect']) {
+      const shield = status(enemy, kind);
+      if (!shield) continue;
+      const blocked = Math.min(shield.amount, loss);
+      loss -= blocked;
+      shield.amount -= blocked;
+      if (kind === 'reflect') damage(me, blocked);
+    }
+    enemy.effects = enemy.effects.filter(
+      (e) => !['shield', 'reflect', 'dodge'].includes(e.type) || e.amount > 0,
+    );
+    // Reflection cannot knock both sides out at once.
+    enemy.hp = Math.max(me.hp ? 0 : 1, enemy.hp - loss);
   }
   const curse = status(me, 'curse');
   if (curse && enemy.hp) {
@@ -181,12 +236,23 @@ function expire(p, clock, types) {
 }
 function startTurn(game) {
   const p = game.players[game.turnIndex];
+  expire(p, 'turns', ['shield', 'reflect', 'dodge']);
+  const springs = p.effects.filter((e) => e.type === 'fountain');
+  expire(p, 'turns', ['fountain']);
+  for (const e of springs) for (const m of p.team) if (e.amount === 2 || m.id === e.target) grant(p, m, 1);
+  const slime = Object.values(game.marks ?? {}).filter((m) => m.kind === 'slime').length;
+
   const shifts = p.effects.filter((e) => e.type === 'tempo' || e.type === 'slow');
   const repeats = p.effects.filter((e) => e.type === 'echo');
   game.moves = Math.max(0, 2 + shifts.reduce((sum, e) => sum + e.amount, 0));
+  if (slime && slime < 7) frame(game, { type: 'convert', cells: mark(game, 'slime', 1, 2) });
   expire(p, 'turns', ['tempo', 'slow', 'echo']);
-  if (shifts.length || repeats.length)
+  if (shifts.length || repeats.length || springs.length)
     frame(game, { type: 'start', change: game.moves - 2, bonusMoves: Math.max(0, game.moves - 2) });
+  if (springs.length) {
+    resolve(game);
+    if (game.gameOver || !p.hp) return;
+  }
   for (const echo of repeats) {
     if (p.hp <= echo.threshold || Math.random() < echo.chance) {
       attack(
@@ -209,6 +275,12 @@ function startTurn(game) {
 }
 function finishMove(game, begin = startTurn) {
   const actor = game.players[game.turnIndex];
+  const trap = status(actor, 'trap');
+  if (trap && actor.hp && !game.gameOver) {
+    damage(actor, trap.amount);
+    frame(game, { type: 'tick' });
+    settle(game);
+  }
   expire(actor, 'moves', ['block']);
   advance(game, begin);
 }
@@ -224,9 +296,35 @@ function advance(game, begin) {
       resolve(game);
       if (game.gameOver || (p.hp && game.moves > 0)) return;
     }
+    const burn = status(p, 'burn'),
+      leak = status(p, 'leak');
+    if (leak)
+      for (let i = 0; i < leak.amount; i++) {
+        const donor = richest(p);
+        if (donor.mana) donor.mana--;
+      }
+    if (burn) {
+      damage(p, burn.amount);
+      frame(game, { type: 'tick' });
+      settle(game);
+      if (game.gameOver) return;
+    }
     const regen = p.effects.filter((e) => e.type === 'regen');
     for (const e of regen) heal(p, e.amount);
-    expire(p, 'turns', ['tax', 'curse', 'regen']);
+    expire(p, 'turns', [
+      'tax',
+      'curse',
+      'regen',
+      'leak',
+      'burn',
+      'trap',
+      'confuse',
+      'expose',
+      'web',
+      'fury',
+      'follow',
+      'flow',
+    ]);
     if (regen.length || taxed) frame(game, { type: 'end', healing: !!regen.length });
     game.turnIndex = nextIndex(game);
     begin(game);

@@ -950,6 +950,12 @@ const RELEASES = [
       'In Prism Beasts kondigt “Your Turn!” je beurt aan met een kort geluid. Daarna volgen de arena-effecten en kettingreacties. Pas dan kun je spelen en begint de eventuele timer.',
       'In Emerald Grove bewaar je maximaal drie berries. Evolueren en Berry Boost kosten er drie. De boost geeft drie mana.'
     ]
+  },
+  {
+    version:"1.44.0",
+    improvements:[
+      "Prism Beasts heeft nu 58 monsterfamilies met eigen aanvallen, animaties en geluiden. Bekijk de 119 vormen in de selectie en kies tijdens het gevecht hoe Kiemschim evolueert. Nieuwe schilden, statussen en gemarkeerde vakken veranderen je tactiek. De zettimer wacht op aanvallen en kettingreacties."
+    ]
   }
 ];
 
