@@ -956,6 +956,12 @@ const RELEASES = [
     improvements:[
       "Prism Beasts heeft nu 58 monsterfamilies met eigen aanvallen, animaties en geluiden. Bekijk de 119 vormen in de selectie en kies tijdens het gevecht hoe Kiemschim evolueert. Nieuwe schilden, statussen en gemarkeerde vakken veranderen je tactiek. De zettimer wacht op aanvallen en kettingreacties."
     ]
+  },
+  {
+    version:"1.44.1",
+    improvements:[
+      "In Prism Beasts staan de monsters bij de teamkeuze van laag naar hoog op manakost, ook binnen elke kleurfilter."
+    ]
   }
 ];
 

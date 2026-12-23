@@ -318,10 +318,11 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
     const filters = E('div', 'pb-filters'),
       catalog = E('div', 'pb-catalog');
     shell.append(filters, catalog);
+    const byMana = [...g.families].sort((a, b) => a.cost - b.cost);
     function filter(tile) {
       for (const btn of filters.children) btn.setAttribute('aria-pressed', Number(btn.dataset.tile) === tile);
       catalog.replaceChildren();
-      for (const f of g.families) {
+      for (const f of byMana) {
         if (tile !== -1 && f.tile !== tile) continue;
         const { id } = f;
         const owner = g.players.find((p) => p.team.some((m) => m.id === id));
