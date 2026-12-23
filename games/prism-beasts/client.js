@@ -139,6 +139,9 @@ function describe(skill, multiplayer = false) {
 // A second online move may arrive while the first is still animating.
 export const preserveStage = true;
 let playback;
+export function resultReady() {
+  return playback?.pending;
+}
 export function onRoomReset() {
   playback = null;
 }

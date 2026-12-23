@@ -71,3 +71,24 @@ test('realtime rerender bewaart pagina- en interne scrollposities',async()=>{
   assert.equal(newList.scrollTop,180);
   assert.equal(newBoard.scrollLeft,42);
 });
+test('uitslag wacht op de laatste animaties en vervalt bij een nieuwe partij of kamerreset',async()=>{
+  const {createGameUi}=await import('../public/js/game-ui.js');
+  const els={gameStage:element('div'),gameResult:element('div')};
+  const ui=createGameUi({state:{selection:null},els,E:element});
+  let playback;
+  ui.registerPlugin('animated',{render(){playback??=Promise.withResolvers()},resultReady:()=>playback.promise});
+  const room={gameState:{kind:'animated',gameOver:true}};
+  for(const scenario of ['finish','rematch','reset']){
+    playback=null;
+    ui.renderGame(room);
+    ui.renderGame(room);
+    assert.ok(els.gameResult.classList.contains('hidden'));
+    assert.equal(els.gameResult.children.length,0);
+    if(scenario==='rematch')ui.renderGame({gameState:{kind:'animated',gameOver:false}});
+    if(scenario==='reset')ui.resetRoom();
+    playback.resolve();
+    await playback.promise;
+    assert.equal(els.gameResult.classList.contains('hidden'),scenario!=='finish');
+    assert.equal(els.gameResult.children.length,scenario==='finish'?1:0);
+  }
+});

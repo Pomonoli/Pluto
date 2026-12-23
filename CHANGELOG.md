@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.44.3 — Laatste beurt in Prism Beasts
+
+- In Prism Beasts verschijnt de uitslag pas nadat de laatste aanvallen en cascades volledig zijn afgespeeld.
+
 ## v1.44.2 — Schade en negatieve effecten in Prism Beasts
 
 - In Prism Beasts krijgt de volgende actieve speler schade (rood) en de vorige actieve speler negatieve effecten (paars). Met één tegenstander komen beide bij die speler terecht.
