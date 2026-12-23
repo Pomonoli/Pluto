@@ -313,6 +313,9 @@ test('Prism Beasts deelt draft, arena en bord en hervat een duel na reconnect',(
   for(let id=0;id<4;id++){
     assert.ok(invoke(clients[game.turnIndex],'game:action',{action:'pick',data:{id}}).ok);
   }
+  assert.ok(invoke(clients[game.turnIndex],'game:action',{action:'ready',data:{revision:game.revision}}).ok);
+  if (game.turnPhase === 'effects')
+    assert.ok(invoke(clients[game.turnIndex],'game:action',{action:'ready',data:{revision:game.revision}}).ok);
   const move=require('../games/prism-beasts/board').moves(game.board)[0];
   assert.ok(invoke(clients[game.turnIndex],'game:action',{action:'swap',data:move}).ok);
   const snapshot=structuredClone(game);

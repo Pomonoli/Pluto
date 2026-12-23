@@ -1,4 +1,4 @@
-const { status, manaCost, grant, richest, heal, damage, special } = require('./effects');
+const { status, manaCost, grant, richest, heal, damage, special, addBerries } = require('./effects');
 const { families, arenas } = require('./catalog');
 const { matches, countBonuses, refill, shuffle, random, W, H } = require('./board');
 
@@ -24,8 +24,8 @@ function settle(game) {
     game.resultText = winner.name + ' wint!';
   }
 }
-function cost(game, monster) {
-  return monster.evolved ? 4 : (arenas[game.arena].evolve ?? 4);
+function berryLimit(game) {
+  return arenas[game.arena].berryLimit;
 }
 function frame(game, event) {
   game.events.push({
@@ -106,12 +106,12 @@ function effect(game, e, source, free = false) {
     case 'gather': {
       const cells = shuffle(indices).slice(0, e.amount);
       const claimed = new Map(cells.map((i) => [i, board[i]]));
-      award(me, claimed);
+      award(me, claimed, berryLimit(game));
       clear(game, cells, [...claimed]);
       break;
     }
     default:
-      return special(me, enemy, source, e, free);
+      return special(me, enemy, source, e, free, berryLimit(game));
   }
 }
 function collect(game, runs) {
@@ -124,15 +124,15 @@ function collect(game, runs) {
     if (arena.match?.element === element) effect(game, arena.match.effect);
     for (const i of cells) if (!claimed.has(i)) claimed.set(i, element);
   }
-  award(me, claimed);
+  award(me, claimed, berryLimit(game));
   clear(game, [...claimed.keys()], [...claimed], bonusMoves, true);
 }
-function award(me, claimed) {
+function award(me, claimed, limit) {
   // Each cascade grants one batch per element, including intersecting runs only once.
   const amounts = new Map();
   for (const element of claimed.values()) amounts.set(element, (amounts.get(element) ?? 0) + 1);
   for (const [element, amount] of amounts) {
-    if (element === 5) me.berries = Math.min(4, me.berries + amount);
+    if (element === 5) addBerries(me, amount, limit);
     else
       grant(
         me,
@@ -207,9 +207,12 @@ function startTurn(game) {
     resolve(game);
   }
 }
-function finishMove(game) {
+function finishMove(game, begin = startTurn) {
   const actor = game.players[game.turnIndex];
   expire(actor, 'moves', ['block']);
+  advance(game, begin);
+}
+function advance(game, begin) {
   // A stacked penalty can skip a turn. Run its normal start and end hooks.
   while (!game.gameOver && (!game.players[game.turnIndex].hp || game.moves === 0)) {
     const p = game.players[game.turnIndex];
@@ -226,7 +229,8 @@ function finishMove(game) {
     expire(p, 'turns', ['tax', 'curse', 'regen']);
     if (regen.length || taxed) frame(game, { type: 'end', healing: !!regen.length });
     game.turnIndex = nextIndex(game);
-    startTurn(game);
+    begin(game);
+    if (game.turnPhase) return;
   }
 }
-module.exports = { nextIndex, cost, frame, effect, resolve, startTurn, finishMove };
+module.exports = { nextIndex, berryLimit, advance, frame, effect, resolve, startTurn, finishMove };

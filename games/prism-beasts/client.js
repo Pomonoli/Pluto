@@ -1,6 +1,7 @@
 import { gameAudio } from './audio.js';
 import { animateTurn } from './motion.js';
 export const roomOptions = { bodyClass: 'prism-active' };
+export const customTurnSound = (game) => game.turnPhase === 'intro';
 export const isWinner = ({ game, myId }) => game.winnerId === myId;
 export const metric = ({ player }) => ({ text: player.hp + ' HP', score: player.hp });
 const assets = '/game-plugins/prism-beasts/assets/';
@@ -208,9 +209,9 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
     if (!owner && g.canAct && g.available.includes(id))
       items.push(button('Kies ' + f.names[0], () => action('pick', { id }), 'pb-primary'));
     if (g.picks === totalPicks && owner?.hp && owner === g.players[me]) {
-      const cost = m.evolved ? 4 : (g.location.evolve ?? 4);
+      const cost = g.location.berryLimit;
       const power = button(
-        (m.evolved ? 'Boost +4 mana' : 'Evolueer') + ' · ' + cost + ' berries · 1 zet',
+        (m.evolved ? 'Berry Boost +' + cost + ' mana' : 'Evolueer') + ' · ' + cost + ' berries · 1 zet',
         () => action('power', { id, revision: g.revision }),
         'pb-primary',
       );
@@ -347,6 +348,46 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
     strip.append(clock);
   }
   strip.append(map);
+  async function finishPlayback() {
+    if (session !== playback || session.game !== g || !root.isConnected) return;
+    if (g.turnPhase) {
+      setTurn(g, true);
+      paint(g);
+      turnText.textContent = g.turnPhase === 'intro' ? turn.name + ' begint' : 'Beurtstart…';
+      if (turn.id !== room.meId) return;
+      if (g.turnPhase === 'intro') {
+        const banner = E('div', 'pb-intro', 'Your Turn!');
+        banner.setAttribute('role', 'status');
+        shell.append(banner);
+        audio.yourTurn();
+        const frames = reduced()
+          ? [{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .85 }, { opacity: 0 }]
+          : [
+              { opacity: 0, transform: 'translateY(16px) scale(.8)' },
+              { opacity: 1, transform: 'translateY(0) scale(1.05)', offset: .25 },
+              { transform: 'scale(1)', offset: .4 },
+              { opacity: 1, transform: 'scale(1)', offset: .76 },
+              { opacity: 0, transform: 'translateY(-12px) scale(1.08)' },
+            ];
+        await banner.animate(frames, { duration: 1250, easing: 'ease-in-out' }).finished.catch(() => {});
+        banner.remove();
+      }
+      function ready() {
+        if (session === playback && session.game === g && root.isConnected)
+          action('ready', { revision: g.revision });
+      }
+      // A reconnect can restore the same revision without rendering it again.
+      if (socket?.connected === false) {
+        socket.once('room:state', (joined) => {
+          if (joined.id === room.id && joined.gameState?.revision === g.revision) ready();
+        });
+      } else ready();
+      return;
+    }
+    setTurn(g, false);
+    paint(g);
+    startClock();
+  }
   function startClock() {
     if (g.remainingMs == null || session.game !== g || !root.isConnected) return;
     if (g.canAct && g.awaitingPlayback) action('ready', { revision: g.revision });
@@ -525,8 +566,7 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
         : s.gameOver ? 'Winst' : active ? '▶ Beurt' : target ? '◎ Doel' : '';
       paintEffects(p, teams[index]);
       update(hp[index].firstChild, p.hp, p.maxHp, p.hp + ' HP');
-      hp[index].lastChild.textContent =
-        p.berries + '/' + (!p.team.every((m) => m.evolved) && p.berries < 4 ? (g.location.evolve ?? 4) : 4);
+      hp[index].lastChild.textContent = p.berries + '/' + g.location.berryLimit;
       p.team.forEach((m, k) => {
         const el = teams[index].children[k],
           cost = manaCost(p, m.id);
@@ -539,7 +579,7 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
             !busy &&
             g.canAct &&
             !(m.evolved && blocked(p, m.id)) &&
-            p.berries >= (m.evolved ? 4 : (g.location.evolve ?? 4)),
+            p.berries >= g.location.berryLimit,
         );
       });
     });
@@ -571,25 +611,16 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
     paint(previous);
     return animateTurn({ root, previous, g, tiles, hp, teams, paint, sound, audio, colors, queueBonuses })
       .then(() => session.bonusesDone)
-      .finally(() => {
-        setTurn(g, false);
-        paint(g);
-        startClock();
-      });
+      .then(finishPlayback);
   }
-  setTurn(g, false);
-  paint(g);
   if (previous && g.events.length) {
     sound('card');
     g.events.forEach(queueBonuses);
   }
-  if (g.remainingMs != null && session.bonuses.length) {
+  if ((g.turnPhase || g.remainingMs != null) && session.bonuses.length) {
     setTurn(g, true);
-    return session.bonusesDone.then(() => {
-      setTurn(g, false);
-      paint(g);
-      startClock();
-    });
+    paint(g);
+    return session.bonusesDone.then(finishPlayback);
   }
-  startClock();
+  return finishPlayback();
 }

@@ -120,7 +120,7 @@ const arenas = [
     start: { type: 'shuffleElement', element: 2 },
     info: 'Alle Water-tegels wisselen bij elke beurtstart van plek.',
   },
-  { name: 'Emerald Grove', evolve: 3, info: 'Evolueren kost 3 berries. Een boost kost nog steeds 4.' },
+  { name: 'Emerald Grove', berryLimit: 3, info: 'Maximaal 3 berries. Evolueren en Berry Boost kosten 3 berries. Een boost geeft 3 mana.' },
   { name: 'Coral Coast', info: 'Geen speciaal effect.' },
   {
     name: 'Ember Cavern',
@@ -132,5 +132,5 @@ const arenas = [
     start: { type: 'wild' },
     info: 'Elke beurt wordt een willekeurige tegel een prisma. Het past bij elk element, behalve berries.',
   },
-];
+].map((arena) => ({ berryLimit: 4, ...arena }));
 module.exports = { families, arenas, elements };

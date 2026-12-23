@@ -682,3 +682,34 @@ body.prism-active #mobileGameHeader {
   width: 14%;
 }
 .pb-seat .pb-bar b { white-space: nowrap; }
+
+.pb-intro {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 96%;
+  height: fit-content;
+  z-index: 4;
+  padding: .55em 0;
+  text-align: center;
+  font-size: min(8vw, 4.8dvh, 46px);
+  font-weight: 900;
+  letter-spacing: .025em;
+  color: #fffbe3;
+  text-shadow: 0 2px 3px #241352, 0 0 16px #aeeaff;
+  background:
+    linear-gradient(90deg, transparent, #9cfaff, #ffe592, #9cfaff, transparent) top / 100% 2px no-repeat,
+    linear-gradient(90deg, transparent, #9cfaff, #ffe592, #9cfaff, transparent) bottom / 100% 2px no-repeat,
+    linear-gradient(90deg, transparent, #121443f5 15%, #342368fa, #121443f5 85%, transparent);
+  pointer-events: none;
+}
+.pb-intro::before, .pb-intro::after {
+  content: '';
+  display: inline-block;
+  margin: 0 .65em;
+  width: .42em;
+  height: .42em;
+  rotate: 45deg;
+  background: conic-gradient(#fffbaa, #ffb500, #ff8400, #ffe04d, #fffbaa);
+  box-shadow: 0 0 12px #ffd26b;
+}

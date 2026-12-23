@@ -1,7 +1,7 @@
 const { status } = require('./effects');
 const { random, moves, countBonuses, swap, playable, shuffle } = require('./board');
 const { arenas, families, elements } = require('./catalog');
-const { nextIndex, cost, frame, effect, resolve, startTurn, finishMove } = require('./engine');
+const { nextIndex, berryLimit, advance, frame, effect, resolve, startTurn, finishMove } = require('./engine');
 const durations = [0, 30, 10, 15, 45, 60];
 const counts = [2, 3, 4];
 function roomPlayerCount({ playerCount } = {}) {
@@ -35,6 +35,8 @@ function createGame(players, options) {
     }),
     moveSeconds,
     deadline: null,
+    turnPhase: null,
+    phaseUntil: null,
     awaitingPlayback: false,
     first,
     turnIndex: first,
@@ -59,11 +61,30 @@ function available(game) {
     )
     .map((f) => f.id);
 }
+// Only human turns need an announcement. NPCs use the same start hooks immediately.
+function begin(game) {
+  if (game.players[game.turnIndex].isNpc) return startTurn(game);
+  game.turnPhase = 'intro';
+  game.moves = 0;
+}
+function completePhase(game, now) {
+  const phase = game.turnPhase;
+  game.turnPhase = null;
+  game.events = [];
+  if (phase === 'intro') {
+    startTurn(game);
+    advance(game, begin);
+    if (!game.gameOver && !game.turnPhase && game.events.length && !game.players[game.turnIndex].isNpc)
+      game.turnPhase = 'effects';
+  }
+  schedule(game, now);
+}
 // The active client releases the clock when its animation queue drains.
 // Bound the wait by the actual event list in case that client goes offline.
 function schedule(game, now) {
   game.revision++;
   game.deadline = null;
+  game.phaseUntil = null;
   game.awaitingPlayback = false;
   const playbackMs = game.events.reduce(
     (ms, event) =>
@@ -72,6 +93,11 @@ function schedule(game, now) {
   );
   game.nextNpcAt = now + Math.max(850, playbackMs);
   if (!game.moveSeconds || drafting(game) || game.gameOver || game.players[game.turnIndex].isNpc) return;
+  if (game.turnPhase) {
+    // A disconnected player must not stall a timed game.
+    game.phaseUntil = now + playbackMs + 5000;
+    return;
+  }
   let grace = 0;
   if (game.events.length) {
     game.awaitingPlayback = true;
@@ -89,7 +115,7 @@ function play(game, action, data, now = Date.now()) {
     const n = game.players.length;
     const offset = Math.min(game.picks, Math.max(0, 2 * n - 1 - game.picks));
     game.turnIndex = (game.first + offset) % n;
-    if (!drafting(game)) startTurn(game);
+    if (!drafting(game)) begin(game);
   } else {
     if (action === 'swap') {
       const board = swap(game.board, a, b);
@@ -100,13 +126,13 @@ function play(game, action, data, now = Date.now()) {
       frame(game, { type: 'swap', a, b });
     } else if (action === 'power') {
       const m = player.team.find((m) => m.id === id);
-      if (!m || player.berries < cost(game, m)) throw Error('Onvoldoende berries of ongeldig monster.');
+      if (!m || player.berries < berryLimit(game)) throw Error('Onvoldoende berries of ongeldig monster.');
       if (m.evolved && status(player, 'block', id)) throw Error('Mana is geblokkeerd.');
       game.events = [];
-      player.berries -= cost(game, m);
+      player.berries -= berryLimit(game);
       game.moves--;
       if (m.evolved) {
-        effect(game, { type: 'grantMana', element: families[id].tile, amount: 4 });
+        effect(game, { type: 'grantMana', element: families[id].tile, amount: berryLimit(game) });
         frame(game, { type: 'boost', id });
       } else {
         m.evolved = true;
@@ -115,7 +141,7 @@ function play(game, action, data, now = Date.now()) {
     } else throw Error('Onbekende actie.');
     player.movesPlayed++;
     resolve(game);
-    if (!game.gameOver) finishMove(game);
+    if (!game.gameOver) finishMove(game, begin);
   }
   schedule(game, now);
 }
@@ -123,6 +149,10 @@ function handleAction(game, playerId, action, data) {
   const player = game.players[game.turnIndex];
   if (game.gameOver || player.id !== playerId || player.isNpc) throw Error('Je bent niet aan de beurt.');
   const now = Date.now();
+  if (game.turnPhase) {
+    if (action !== 'ready' || data?.revision !== game.revision) throw Error('De beurt begint nog.');
+    return completePhase(game, now);
+  }
   if (game.deadline !== null) {
     if (data?.revision !== game.revision || now >= game.deadline) throw Error('Deze zet is verlopen.');
     if (action === 'ready' && game.awaitingPlayback) {
@@ -138,12 +168,16 @@ function handleAction(game, playerId, action, data) {
 function tick(game, now = Date.now()) {
   const p = game.players[game.turnIndex];
   if (game.gameOver) return false;
+  if (game.phaseUntil !== null && now >= game.phaseUntil) {
+    completePhase(game, now);
+    return true;
+  }
   if (!p.isNpc) {
     if (game.deadline === null || now < game.deadline) return false;
     game.events = [];
     game.moves--;
     p.movesPlayed++;
-    finishMove(game);
+    finishMove(game, begin);
     schedule(game, now);
     return true;
   }
@@ -153,8 +187,8 @@ function tick(game, now = Date.now()) {
     play(game, 'pick', { id: ids[random(ids.length)] });
   } else {
     const power =
-      p.team.find((m) => !m.evolved && p.berries >= cost(game, m)) ??
-      p.team.find((m) => !status(p, 'block', m.id) && p.berries >= cost(game, m));
+      p.team.find((m) => !m.evolved && p.berries >= berryLimit(game)) ??
+      p.team.find((m) => !status(p, 'block', m.id) && p.berries >= berryLimit(game));
     // Randomize ties so a quiet board cannot trap the NPC in the same swap.
     const choices = shuffle(moves(game.board));
     const best = choices
@@ -181,7 +215,7 @@ function tick(game, now = Date.now()) {
   return true;
 }
 function serialize(game, requesterId, connected) {
-  const { nextNpcAt, deadline, ...state } = game;
+  const { nextNpcAt, deadline, phaseUntil, ...state } = game;
   const active = state.players[state.turnIndex];
   return {
     ...state,
@@ -193,7 +227,7 @@ function serialize(game, requesterId, connected) {
     location: arenas[state.arena],
     targetIndex: game.gameOver || drafting(game) ? null : nextIndex(game),
     turnPlayerId: game.gameOver ? null : active.id,
-    canAct: !game.gameOver && !active.isNpc && active.id === requesterId,
+    canAct: !game.turnPhase && !game.gameOver && !active.isNpc && active.id === requesterId,
     players: state.players.map((p) => ({ ...p, connected: p.isNpc || !!connected?.get(p.id) })),
   };
 }

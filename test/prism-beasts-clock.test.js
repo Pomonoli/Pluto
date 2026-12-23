@@ -25,6 +25,7 @@ function duel(t, moveSeconds = 30) {
     assert.equal(g.deadline, null);
     act('pick', { id });
   }
+  act('ready');
   function advance(ms) {
     now += ms;
     return tick(g, now);
@@ -51,8 +52,11 @@ test('een timeout kost één zet, verwerkt beurtstatussen en verandert geen tege
   assert.deepEqual(g.board, board);
   assert.throws(() => act('swap', { a: 0, b: 1, revision: 4 }));
   assert.equal(advance(30000), true);
-  assert.equal(g.moves, 2);
+  assert.equal(g.moves, 0);
   assert.notEqual(g.turnIndex, g.first);
+  assert.equal(serialize(g, 'b').remainingMs, null);
+  act('ready');
+  assert.equal(g.moves, 2);
   assert.equal(serialize(g, 'b').remainingMs, 30000);
 });
 test('na een stille wissel loopt de klok pas na afspelen, reconnect of dubbel ready verlengt niets', (t) => {

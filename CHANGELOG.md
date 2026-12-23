@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.43.1 — Beurtstart en Berry Boost in Prism Beasts
+
+- In Prism Beasts kondigt “Your Turn!” je beurt aan met een kort geluid. Daarna volgen de arena-effecten en kettingreacties. Pas dan kun je spelen en begint de eventuele timer. Extra zetten krijgen geen nieuwe aankondiging.
+- In Emerald Grove bewaar je maximaal drie berries. Evolueren en Berry Boost kosten er drie. De boost geeft drie mana. Alle andere arena’s behouden vier berries en vier mana per boost.
+
 ## v1.43.0 — Prism Beasts met twee tot vier spelers
 
 - Speel Prism Beasts met twee, drie of vier spelers. Je valt met de klok mee de volgende actieve speler aan. Wie uitvalt kan blijven kijken tot de laatste speler wint.

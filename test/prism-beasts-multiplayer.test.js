@@ -20,6 +20,8 @@ function match(n, moveSeconds = 0) {
   assert.equal(g.turnIndex, g.first);
   assert.ok(g.players.every((p) => p.team.length === 2));
   assert.equal(new Set(g.players.flatMap((p) => p.team.map((m) => m.id))).size, 2 * n);
+  assert.equal(g.turnPhase, 'intro');
+  act(g, 'ready');
   return g;
 }
 function seed(t) {
@@ -48,6 +50,8 @@ for (const n of [2, 3, 4]) {
         assert.equal(tick(g, g.deadline), true);
       }
       assert.equal(g.turnIndex, next);
+      assert.equal(g.turnPhase, 'intro');
+      act(g, 'ready');
     }
   });
 }
@@ -85,6 +89,7 @@ for (const n of [3, 4]) {
         const m = p.team[1];
         m.evolved = false;
         act(g, 'power', m);
+        if (g.turnPhase) act(g, 'ready');
         if (!j) assert.equal(g.turnIndex, next);
       }
       assert.equal(g.turnIndex, g.first);
@@ -104,9 +109,10 @@ for (const n of [3, 4]) {
     act(g, 'power', p.team[0]);
     assert.equal(p.hp, 0);
     assert.equal(g.turnIndex, (g.first + 1) % n);
-    assert.equal(g.moves, 2);
-    assert.equal(g.awaitingPlayback, true);
+    assert.equal(g.turnPhase, 'intro');
+    assert.equal(g.deadline, null);
     act(g, 'ready');
+    assert.equal(g.moves, 2);
     assert.ok(g.deadline);
   });
 

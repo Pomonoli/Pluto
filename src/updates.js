@@ -943,6 +943,13 @@ const RELEASES = [
     version:'1.43.0',
     features:['Speel Prism Beasts met twee, drie of vier spelers. Je valt met de klok mee de volgende actieve speler aan. Wie uitvalt kan blijven kijken tot de laatste speler wint.'],
     improvements:['In de arena zie je alle teams, wie aan de beurt is en wie het doelwit is.']
+  },
+  {
+    version:'1.43.1',
+    improvements:[
+      'In Prism Beasts kondigt “Your Turn!” je beurt aan met een kort geluid. Daarna volgen de arena-effecten en kettingreacties. Pas dan kun je spelen en begint de eventuele timer.',
+      'In Emerald Grove bewaar je maximaal drie berries. Evolueren en Berry Boost kosten er drie. De boost geeft drie mana.'
+    ]
   }
 ];
 

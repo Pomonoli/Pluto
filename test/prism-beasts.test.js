@@ -17,6 +17,7 @@ const people = [
 ];
 function act(g, action, data) {
   handleAction(g, g.players[g.turnIndex].id, action, data);
+  if (g.turnPhase) handleAction(g, g.players[g.turnIndex].id, 'ready', { revision: g.revision });
 }
 function duel() {
   const g = createGame(people, { arena: 'Coral Coast' });
@@ -70,7 +71,7 @@ test('ongeldige zetten veranderen niets, ook bij rijgrens of vervalste input', (
   assert.deepEqual(g, copy);
   const move = moves(g.board)[0];
   act(g, 'swap', move);
-  assert.equal(g.revision, 5);
+  assert.equal(g.revision, 6);
   assert.equal(matches(g.board).length, 0);
   assert.ok(moves(g.board).length);
 });
@@ -165,7 +166,7 @@ test('cascades lossen automatisch op en leveren ook bonuszetten op', (t) => {
   }
   assert.fail('Geen bonuscascade');
 });
-test('evolutie, afzonderlijke boostkosten, automatische aanval en healing', () => {
+test('evolutie, arenagebonden boostkosten, automatische aanval en healing', () => {
   const g = duel(),
     me = g.players[g.first],
     foe = g.players[1 - g.first];
@@ -177,9 +178,9 @@ test('evolutie, afzonderlijke boostkosten, automatische aanval en healing', () =
   assert.equal(me.berries, 0);
   assert.equal(g.moves, 1);
   assert.ok(me.team[1].evolved);
-  me.berries = 3;
+  me.berries = 2;
   assert.throws(() => act(g, 'power', { id: 1 }));
-  me.berries = 4;
+  me.berries = 3;
   act(g, 'power', { id: 1 });
   assert.equal(me.hp, 65);
   assert.equal(foe.hp, 70);

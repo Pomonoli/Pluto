@@ -29,7 +29,10 @@ function add(p, e, refresh = false) {
   if (current) Object.assign(current, e);
   else p.effects.push(e);
 }
-function special(me, enemy, m, e, free) {
+function addBerries(player, amount, limit) {
+  player.berries = Math.min(limit, player.berries + amount);
+}
+function special(me, enemy, m, e, free, limit) {
   const { type, amount, turns } = e;
   switch (type) {
     case 'tempo':
@@ -48,11 +51,11 @@ function special(me, enemy, m, e, free) {
       grant(me, m, mana);
       const berries = Math.min(amount, enemy.berries);
       enemy.berries -= berries;
-      me.berries = Math.min(4, me.berries + berries);
+      addBerries(me, berries, limit);
       return { type, target: donor.id, mana, berries };
     }
     case 'berries':
-      me.berries = Math.min(4, me.berries + amount);
+      addBerries(me, amount, limit);
       break;
     case 'regen':
       add(me, { type, amount, turns });
@@ -79,4 +82,4 @@ function special(me, enemy, m, e, free) {
   }
   return { type };
 }
-module.exports = { status, manaCost, grant, richest, heal, damage, special };
+module.exports = { status, manaCost, grant, richest, heal, damage, special, addBerries };

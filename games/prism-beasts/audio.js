@@ -37,6 +37,12 @@ export function gameAudio(state) {
     },
   ];
   return {
+    yourTurn() {
+      [523, 659, 784, 1047].forEach((hz, i) => {
+        voice(hz * 0.97, hz, 0.42, 0.036, 'sine', i * 0.085);
+        voice(hz * 2, hz * 2, 0.24, 0.009, 'triangle', i * 0.085);
+      });
+    },
     attack(element) {
       attacks[element]();
     },
