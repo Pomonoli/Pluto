@@ -972,6 +972,11 @@ const RELEASES = [
   {
     version:"1.44.3",
     improvements:["In Prism Beasts verschijnt de uitslag pas nadat de laatste aanvallen en cascades volledig zijn afgespeeld."]
+  },
+  {
+    version:"1.45.0",
+    games:["Dominoes"],
+    features:["Speel Dominoes met twee tot vier spelers of computertegenstanders. Leg je stenen aan de keten door te tikken of te slepen. Wie als eerste 100 punten haalt, wint."]
   }
 ];
 

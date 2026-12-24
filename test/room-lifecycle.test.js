@@ -353,3 +353,22 @@ test('Prism Beasts bewaakt het gekozen aantal plaatsen bij toetreden, NPC’s en
   assert.ok(invoke(host, 'room:start').ok);
   assert.equal(runtime.rooms.get(roomId).gameState.players.length, 4);
 });
+
+test('Dominoes hervat de openingsbeurt met dezelfde privéhand op een nieuwe socket',()=>{
+  const {runtime,makeSocket,events}=harness();
+  const sockets=[makeSocket('a'),makeSocket('b')];
+  const {roomId}=invoke(sockets[0],'room:create',{gameKey:'dominoes',name:'Ada',token:'aaaaaaaaaaaaaaaa'});
+  invoke(sockets[1],'room:join',{roomId,name:'Bob',token:'bbbbbbbbbbbbbbbb'});
+  assert.equal(invoke(sockets[0],'room:start').ok,true);
+  const room=runtime.rooms.get(roomId),g=room.gameState;
+  const {name,token}=room.players[g.turnIndex];
+  invoke(sockets[g.turnIndex],'disconnect');
+  const resumed=makeSocket('new');
+  assert.equal(invoke(resumed,'room:join',{roomId,name,token}).ok,true);
+  const state=events.findLast(e=>e.id==='new'&&e.event==='room:state').payload.gameState;
+  assert.deepEqual(state.hand,g.players[g.turnIndex].hand);
+  assert.ok(state.players.every(p=>!p.hand));
+  const tile=state.hand.find(t=>state.choices[t].includes('start'));
+  assert.equal(invoke(resumed,'game:action',{action:'play',data:{tile,side:'start',turn:state.turn}}).ok,true);
+  assert.deepEqual(room.gameState.chain,[tile]);
+});

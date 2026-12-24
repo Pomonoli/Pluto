@@ -1,0 +1,15 @@
+{
+  "key": "dominoes",
+  "name": "Dominoes",
+  "category": "classic",
+  "description": "Leg je stenen aan de keten en haal als eerste 100 punten.",
+  "version": "1",
+  "icon": "🁫",
+  "badge": "2-4",
+  "actionLabel": "Nieuw spel",
+  "minPlayers": 2,
+  "maxPlayers": 4,
+  "supportsNpc": true,
+  "realtime": false,
+  "solo": false
+}

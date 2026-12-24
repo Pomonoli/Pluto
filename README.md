@@ -2,13 +2,9 @@
 
 Private, self-hosted minigameplatform voor vrienden, met realtime rooms, accounts, leaderboards en een installeerbare PWA.
 
-## Nieuw in versie 1.44.3
+## Nieuw in versie 1.45.0
 
-In Prism Beasts verschijnt de uitslag pas nadat de laatste aanvallen en cascades volledig zijn afgespeeld.
-
-## Nieuw in versie 1.44.0
-
-Prism Beasts heeft nu 58 monsterfamilies met eigen aanvallen, animaties en geluiden. Bekijk de 119 vormen in de selectie en kies tijdens het gevecht hoe Kiemschim evolueert. Nieuwe schilden, statussen en gemarkeerde vakken veranderen je tactiek. De zettimer wacht op aanvallen en kettingreacties.
+Speel Dominoes met twee tot vier spelers of computertegenstanders. Leg je stenen aan de keten door te tikken of te slepen. Wie als eerste 100 punten haalt, wint.
 
 ## Nieuw in versie 1.0.0
 
@@ -27,6 +23,7 @@ Alle games zijn ondergebracht in zelfstandige modules onder `games/`. Iedere gam
 | Castle Defense | 2 | Ja |
 | Cascadia | 2-4 | Ja |
 | Cluedo | 2-6 | Ja |
+| Dominoes | 2-4 | Ja |
 | CycClub | 1-6 | Ja |
 | Elements Arena | 2-4 | Ja |
 | Gravity | 1 | Niet van toepassing |

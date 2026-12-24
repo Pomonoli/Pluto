@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.45.0 — Dominoes
+
+- Speel Dominoes met twee tot vier spelers of computertegenstanders. Leg je stenen aan de keten door te tikken of te slepen. Wie als eerste 100 punten haalt, wint.
+- De keten draait en zoomt automatisch. De server bewaakt de beurt van 60 seconden en deelt na iedere ronde opnieuw.
+
 ## v1.44.3 — Laatste beurt in Prism Beasts
 
 - In Prism Beasts verschijnt de uitslag pas nadat de laatste aanvallen en cascades volledig zijn afgespeeld.
