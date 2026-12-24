@@ -75,35 +75,31 @@ function finishRound(g,now){
 }
 
 function advance(g,now){
-  if(!current(g).hand.length || (!g.stock.length && !g.players.some(p=>playable(g,p)))){
-    finishRound(g,now);
-    return;
+  if(!current(g).hand.length) return finishRound(g,now);
+
+  // One lap includes the player who just played, in case everyone else passes.
+  for(let i=0;i<g.players.length;i++){
+    g.turnIndex=(g.turnIndex+1)%g.players.length;
+    const p=current(g);
+    const before=p.hand.length;
+    while(g.stock.length && !playable(g,p)) p.hand.push(g.stock.pop());
+    const drawn=p.hand.length-before;
+    if(drawn) g.log.unshift(p.name+' trekt '+drawn+'×.');
+    if(playable(g,p)) return beginTurn(g,now);
+    g.log.unshift(p.name+' past.');
   }
-  g.turnIndex=(g.turnIndex+1)%g.players.length;
-  beginTurn(g,now);
+  finishRound(g,now);
 }
 
-function move(g,action,{tile,side},now){
+function play(g,{tile,side},now){
   const p=current(g);
-  if(action==='play'){
-    const index=p.hand.indexOf(tile);
-    if(index<0 || !sides(g,tile).includes(side)) throw Error('Ongeldige steen of aansluiting.');
-    p.hand.splice(index,1);
-    const reverse=tile[1]+tile[0];
-    if(side==='left') g.chain.unshift(tile[1]===g.chain[0][0]?tile:reverse);
-    else g.chain.push(side==='start'||tile[0]===g.chain.at(-1)[1]?tile:reverse);
-    g.log.unshift(p.name+' legt '+tile[0]+'–'+tile[1]+'.');
-  }else if(action==='draw' && g.stock.length && !playable(g,p)){
-    const before=p.hand.length;
-    do p.hand.push(g.stock.pop()); while(g.stock.length && !playable(g,p));
-    g.log.unshift(p.name+' trekt '+(p.hand.length-before)+'×.');
-    if(playable(g,p)){
-      if(p.isNpc) g.deadline=now+900;
-      return;
-    }
-  }else if(action==='pass' && !g.stock.length && !playable(g,p)){
-    g.log.unshift(p.name+' past.');
-  }else throw Error('Ongeldige actie.');
+  const index=p.hand.indexOf(tile);
+  if(index<0 || !sides(g,tile).includes(side)) throw Error('Ongeldige steen of aansluiting.');
+  p.hand.splice(index,1);
+  const reverse=tile[1]+tile[0];
+  if(side==='left') g.chain.unshift(tile[1]===g.chain[0][0]?tile:reverse);
+  else g.chain.push(side==='start'||tile[0]===g.chain.at(-1)[1]?tile:reverse);
+  g.log.unshift(p.name+' legt '+tile[0]+'–'+tile[1]+'.');
   advance(g,now);
 }
 
@@ -111,7 +107,8 @@ function handleAction(g,id,action,data={}){
   const now=Date.now();
   if(g.gameOver || g.resumeAt || current(g).id!==id || current(g).isNpc ||
     data.turn!==g.turn || now>=g.deadline) throw Error('Niet jouw beurt.');
-  move(g,action,data,now);
+  if(action!=='play') throw Error('Ongeldige actie.');
+  play(g,data,now);
 }
 
 function tick(g,now=Date.now()){
@@ -122,8 +119,7 @@ function tick(g,now=Date.now()){
   }else{
     if(now<g.deadline) return false;
     const tile=current(g).hand.filter(t=>sides(g,t).length).sort((a,b)=>pips(b)-pips(a))[0];
-    if(tile) move(g,'play',{tile,side:sides(g,tile)[0]},now);
-    else move(g,g.stock.length?'draw':'pass',{},now);
+    play(g,{tile,side:sides(g,tile)[0]},now);
   }
   return true;
 }

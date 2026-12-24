@@ -2,6 +2,10 @@
 
 Private, self-hosted minigameplatform voor vrienden, met realtime rooms, accounts, leaderboards en een installeerbare PWA.
 
+## Nieuw in versie 1.45.1
+
+In Dominoes trek en pas je automatisch als je geen steen kunt leggen. Tik op een steen om hem meteen te spelen. Alleen als hij aan beide kanten past, kies je het uiteinde.
+
 ## Nieuw in versie 1.45.0
 
 Speel Dominoes met twee tot vier spelers of computertegenstanders. Leg je stenen aan de keten door te tikken of te slepen. Wie als eerste 100 punten haalt, wint.

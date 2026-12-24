@@ -74,13 +74,7 @@ export function render({room,game:g,E,els,action}){
   root.append(table,controls,seat(g.players[me],'south'),hand);
   els.gameStage.append(root);
   let selected,targets=[];
-  const send=(name,data)=>action(name,{...data,turn:g.turn});
-  if(mine&&!Object.values(g.choices).some(s=>s.length)){
-    status.textContent='Geen passende steen';
-    const draw=E('button','primary',g.stock?'Trekken':'Passen');
-    draw.onclick=()=>send(g.stock?'draw':'pass');
-    controls.append(draw);
-  }
+  const play=(tile,side)=>action('play',{tile,side,turn:g.turn});
   function paint(animate=false){
     field.replaceChildren();
     targets=[];
@@ -103,7 +97,7 @@ export function render({room,game:g,E,els,action}){
         target.style.left=Math.max(22,Math.min(field.clientWidth-22,box.x+offset))+'px';
         target.style.top=Math.max(22,Math.min(field.clientHeight-22,box.y))+'px';
       }
-      target.onclick=()=>send('play',{tile:selected,side});
+      target.onclick=()=>play(selected,side);
       field.append(target);
       targets.push(target);
     }
@@ -132,15 +126,24 @@ export function render({room,game:g,E,els,action}){
       status.textContent='Tik op een lichtpunt';
       paint();
     }
-    btn.onclick=select;
+    let dragged=false;
+    btn.onclick=e=>{
+      // Pointer capture can also generate a click after dropping the tile.
+      if(dragged && e.detail) return;
+      const sides=g.choices[tile];
+      if(sides.length===1) play(tile,sides[0]);
+      else select();
+    };
     btn.onpointerdown=e=>{
       if(!e.isPrimary||e.button!==0||btn.disabled) return;
-      select();
+      dragged=false;
       btn.setPointerCapture(e.pointerId);
       let ghost;
       btn.onpointermove=ev=>{
         if(!ghost && Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)<6) return;
         if(!ghost){
+          dragged=true;
+          select();
           ghost=face(E,tile);
           ghost.classList.add('dm-ghost');
           root.append(ghost);
@@ -152,14 +155,20 @@ export function render({room,game:g,E,els,action}){
         btn.onpointermove=null;
         if(!ghost) return;
         ghost.remove();
-        if(ev.type==='pointercancel') return;
+
         let nearest,dist=42;
         for(const target of targets){
           const r=target.getBoundingClientRect();
           const d=Math.hypot(ev.clientX-r.left-r.width/2,ev.clientY-r.top-r.height/2);
           if(d<dist){dist=d;nearest=target}
         }
-        nearest?.click();
+        if(nearest && ev.type!=='pointercancel') nearest.click();
+        else {
+          selected=null;
+          btn.classList.remove('chosen');
+          status.textContent=g.chain.length?'Kies een steen':'Leg de openingssteen';
+          paint();
+        }
       };
     };
   }

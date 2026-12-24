@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.45.1 — Sneller spelen in Dominoes
+
+- In Dominoes trek en pas je automatisch als je geen steen kunt leggen. Tik op een steen om hem meteen te spelen. Alleen als hij aan beide kanten past, kies je het uiteinde.
+
 ## v1.45.0 — Dominoes
 
 - Speel Dominoes met twee tot vier spelers of computertegenstanders. Leg je stenen aan de keten door te tikken of te slepen. Wie als eerste 100 punten haalt, wint.
