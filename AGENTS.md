@@ -103,3 +103,14 @@ plaats van er alleen maar één toe te voegen.
   volledige functionele hertest. De algemene checks bewaken laden,
   manifests, HTTP-assets, accounts, lobby en roomintegratie.
 - Rapporteer kort welke scope is gecontroleerd en eventuele fouten.
+
+## Live deployment via Homelab MCP
+
+1. Test de wijziging, push naar `Pomonoli/Pluto` op main en controleer de volledige commit-SHA op GitHub. Gebruik nooit de Homelab-spiegel als deploymentbron.
+2. Controleer `inspect_source_application(target="pluto", probe=true)`. Noteer huidige SHA, origin en gezondheid. Stop bij ontbrekende registratie, drift, herstel in behandeling of een onbekende actieve versie. Een eenmalige overname mag starten met commit null als frozen_service klopt, image_verified waar is en het lokale profiel met het oorspronkelijke image gecontroleerd is. Leg dan ook het image-ID vast. Controleer voor datamigraties een herstelbare back-up.
+3. Gebruik per actie een nieuwe UUID met `propose_admin_batch`, één stap op target `pluto`. Controleer het plan en de autorisatie, voer het vrijgegeven plan uit met `execute_approved_batch` en volg `admin_batch_status` tot voltooiing. Respecteer lokale goedkeuring. Controleer bij time-out eerst de bestaande UUID.
+4. Gebruik `app_git_fetch` met repository `Pomonoli/Pluto`, branch main en commit (40 hex). Controleer staged bron, SHA en bouwrecept. Gebruik dan `app_git_deploy` met alleen die commit. Behoud instellingen, mounts, poorten en tunnel.
+5. Herhaal de probe. Controleer image_verified, current.commit, buildresultaat, ongewijzigde origin, draaiende `minigames`, gezondheid en HTTP. Test de gewijzigde functie via de bestaande route. Rapporteer commit en controles afzonderlijk.
+6. Controleer bij fouten eerst automatisch herstel. Gebruik bij een onderbroken activatie of een defecte nieuwe versie met bevestigde herstelversie `app_git_rollback` met lege parameters. Verifieer opnieuw de oorspronkelijke SHA of het vastgelegde baseline-image en gezondheid. Rollback herstelt geen data of schema.
+
+Behoud ./data op /app/data, poort 3000 en de bestaande tunnel. Controleer https://pluto.jton.be/health en de spelcatalogus. Vergelijk bij de eerste overname de live werkboom met GitHub en controleer lokale afwijkingen vóór vervanging.
