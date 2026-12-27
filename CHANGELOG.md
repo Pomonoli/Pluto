@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.46.0 — Bolt Brawl
+
+- Nieuwe game Bolt Brawl: een artillerieduel voor twee tot vier spelers of computertegenstanders. Kies in het geheim een robot en plan elke beurt een sprong en een schot. Alle zetten worden tegelijk uitgevoerd en de laatste robot die overblijft, wint.
+- Er zijn vier robots met eigen gezondheid, gewicht en wapens, en zes arena's, waarvan twee met teleporters.
+- Speciale wapens hebben een afkoeltijd. Power-ups, aangekondigde luchtaanvallen en stijgend water zorgen ervoor dat een partij niet blijft duren.
+
 ## v1.45.1 — Sneller spelen in Dominoes
 
 - In Dominoes trek en pas je automatisch als je geen steen kunt leggen. Tik op een steen om hem meteen te spelen. Alleen als hij aan beide kanten past, kies je het uiteinde.
