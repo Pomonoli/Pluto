@@ -1,6 +1,7 @@
+const draftGame = require('./prism-beasts-fixture');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createGame, handleAction, serialize, tick } = require('../games/prism-beasts/server');
+const { handleAction, serialize, tick } = require('../games/prism-beasts/server');
 const { families } = require('../games/prism-beasts/catalog');
 const { resolve, finishMove, startTurn, effect } = require('../games/prism-beasts/engine');
 const { manaCost, grant } = require('../games/prism-beasts/effects');
@@ -10,7 +11,7 @@ const people = [
 ];
 const monster = (id, evolved = false, mana = 0) => ({ id, evolved, mana });
 function duel(id, evolved) {
-  const g = createGame(people, { arena: 'Coral Coast' });
+  const g = draftGame(people, { arena: 'Coral Coast' });
   g.turnIndex = 0;
   g.picks = 4;
   g.board = Array.from({ length: 35 }, (_, i) => ((i % 7) + Math.floor(i / 7)) % 6);
@@ -28,7 +29,7 @@ function seed(t, x = 12345) {
   t.mock.method(Math, 'random', () => (x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 2 ** 32);
 }
 test('draft laat dezelfde kleur bij de tegenstander toe, nooit dezelfde familie of eigen dubbele kleur', () => {
-  const g = createGame(people, { arena: 'Coral Coast' });
+  const g = draftGame(people, { arena: 'Coral Coast' });
   const pick = (id) => handleAction(g, g.players[g.turnIndex].id, 'pick', { id });
   assert.equal(serialize(g, 'a').available.length, 58);
   pick(5);

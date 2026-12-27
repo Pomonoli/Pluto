@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.47.0 — Prism Beasts in tien arena’s
+
+- Stem in Prism Beasts op een van tien arena’s. Bekijk alle teams tijdens de draft, inspecteer grijze monsters en kies direct met Random per element of uit de minst gekozen kleuren.
+- Vijf nieuwe arena-effecten, automatische stemmen en een compacte mobiele draftbalk.
+
 ## v1.46.0 — Bolt Brawl
 
 - Nieuwe game Bolt Brawl: een artillerieduel voor twee tot vier spelers of computertegenstanders. Kies in het geheim een robot en plan elke beurt een sprong en een schot. Alle zetten worden tegelijk uitgevoerd en de laatste robot die overblijft, wint.

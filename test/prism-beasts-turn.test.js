@@ -1,12 +1,13 @@
+const draftGame = require('./prism-beasts-fixture');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createGame, handleAction, serialize, tick } = require('../games/prism-beasts/server');
+const { handleAction, serialize, tick } = require('../games/prism-beasts/server');
 const { effect, resolve } = require('../games/prism-beasts/engine');
 const { arenas } = require('../games/prism-beasts/catalog');
 
 function draft(n, arena, moveSeconds = 0) {
   const players = Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'P' + i }));
-  const g = createGame(players, { arena, moveSeconds });
+  const g = draftGame(players, { arena, moveSeconds });
   const act = (action, data = {}) =>
     handleAction(g, g.players[g.turnIndex].id, action, { revision: g.revision, ...data });
   while (g.picks < 2 * n) act('pick', { id: serialize(g).available[0] });

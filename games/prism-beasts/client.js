@@ -18,13 +18,6 @@ export function renderLobbyOptions({ room, container, E, socket, handleAck }) {
   count.disabled = !room.isHost;
   count.onchange = () => socket.emit('room:setOptions', { playerCount: Number(count.value) }, handleAck);
   seats.append(count);
-  const label = E('label', 'pb-lobby', 'Arena');
-  const select = E('select');
-  for (const name of ['Random', ...room.gameOptions.choices]) select.append(new Option(name, name));
-  select.value = room.gameOptions.arena;
-  select.disabled = !room.isHost;
-  select.onchange = () => socket.emit('room:setOptions', { arena: select.value }, handleAck);
-  label.append(select);
   const timer = E('label', 'pb-lobby', 'Tijd per zet');
   const duration = E('select');
   for (const seconds of room.gameOptions.durations)
@@ -34,7 +27,7 @@ export function renderLobbyOptions({ room, container, E, socket, handleAck }) {
   duration.onchange = () =>
     socket.emit('room:setOptions', { moveSeconds: Number(duration.value) }, handleAck);
   timer.append(duration);
-  container.append(seats, label, timer);
+  container.append(seats, timer, E('small', '', 'Na de start stemt iedereen op een arena.'));
 }
 function describe(skill, multiplayer = false) {
   return skill
@@ -98,11 +91,12 @@ function describe(skill, multiplayer = false) {
               ? width + ' kolom' + (width === 1 ? '' : 'men') + ' wissen'
               : width + ' × ' + height + ' tegels wissen',
           convertTiles: amount + ' tegels naar Water',
-          tempo: amount < 0 && multiplayer
-            ? 'Vorige speler verliest één zet in ' + turns + ' volgende beurt(en)'
-            : (amount > 0 ? '+1' : '−1') +
-            ' zet in ' +
-            (turns === 1 ? 'je volgende beurt' : 'je volgende ' + turns + ' beurten'),
+          tempo:
+            amount < 0 && multiplayer
+              ? 'Vorige speler verliest één zet in ' + turns + ' volgende beurt(en)'
+              : (amount > 0 ? '+1' : '−1') +
+                ' zet in ' +
+                (turns === 1 ? 'je volgende beurt' : 'je volgende ' + turns + ' beurten'),
           block: 'Blokkeert mana voor één willekeurige vijand gedurende ' + moves + ' zetten',
           steal:
             'Steelt tot ' +
@@ -177,7 +171,7 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
   const audio = gameAudio(state);
   const root = E('div', 'pb-root');
   root.classList.toggle('pb-still', reduced());
-  root.style.setProperty('--scene', 'url(' + assets + 'a' + g.arena + '.webp?v=2)');
+  root.style.setProperty('--scene', 'url(' + assets + 'a' + (g.arena ?? 4) + '.webp?v=2)');
   const shell = E('div', 'pb-shell');
   root.append(shell);
   els.gameStage.append(root);
@@ -239,15 +233,78 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
     menu = button('•••', settings);
   back.ariaLabel = 'Terug';
   menu.ariaLabel = 'Instellingen';
-  nav.append(back, E('strong', '', g.location.name), menu);
+  nav.append(back, E('strong', '', g.location?.name ?? 'Stem op een arena'), menu);
   shell.append(nav);
   const turn = g.players[g.turnIndex];
   let busy = false;
 
+  if (g.voting) {
+    shell.classList.add('pb-vote');
+    const voters = E('div', 'pb-roster');
+    g.players.forEach((p, i) => {
+      const badge = E('b', g.voted[i] ? 'pb-voted' : '', (g.voted[i] ? '✓ ' : '○ ') + p.name);
+      badge.title = p.name;
+      voters.append(badge);
+    });
+    const timer = E('div', 'pb-order');
+    const ends = performance.now() + g.voteMs;
+    const hint =
+      g.myVote == null ? 'Automatische stem over ' : 'Je stem · ' + g.arenas[g.myVote].name + ' · ';
+    function countdown() {
+      const seconds = Math.max(0, Math.ceil((ends - performance.now()) / 1000));
+      timer.textContent = hint + seconds + ' s';
+      if (root.isConnected && seconds) setTimeout(countdown, 250);
+    }
+    countdown();
+    const list = E('div', 'pb-ballots');
+    shell.append(voters, timer, list);
+    function ballot(id, name, description) {
+      const btn = button('', () => action('vote', { arena: id }), 'pb-ballot');
+      btn.disabled = g.myVote != null;
+      btn.setAttribute('aria-pressed', g.myVote === id);
+      const copy = E('div');
+      copy.append(E('b', '', name), E('span', '', description));
+      btn.append(id === 'random' ? E('div', 'pb-die', '⚄') : image('a' + id), copy);
+      list.append(btn);
+    }
+    ballot('random', 'Random', 'Stem willekeurig. Eén van alle stemmen wordt geloot.');
+    g.arenas.forEach(({ name, info }, i) => ballot(i, name, info));
+    list.onscroll = () => {
+      session.voteScroll = list.scrollTop;
+    };
+    list.scrollTop = session.voteScroll ?? 0;
+    return;
+  }
+  if (g.revealing) {
+    shell.classList.add('pb-reveal');
+    const card = E('div', 'pb-award');
+    card.append(
+      E('small', '', 'Gekozen arena'),
+      E('strong', '', g.location.name),
+      E('p', '', g.location.info),
+    );
+    shell.append(card);
+    return;
+  }
+  let revealDone;
+  if (g.randomMonster != null && previous && previous.picks < g.picks) {
+    const id = g.randomMonster;
+    const toast = E('div', 'pb-award pb-roll');
+    toast.setAttribute('role', 'status');
+    toast.append(image('m' + id + '0'), E('b', '', g.families[id].names[0]));
+    root.append(toast);
+    revealDone = new Promise((resolve) =>
+      setTimeout(() => {
+        toast.remove();
+        resolve();
+      }, 850),
+    );
+  }
+  const baseCost = (cost) => Math.max(3, cost - (g.location.discount ?? 0));
   function manaCost(p, id) {
     const m = p?.team.find((m) => m.id === id);
     return (
-      (g.families[id].branches?.[m?.branch]?.cost ?? g.families[id].cost) +
+      baseCost(g.families[id].branches?.[m?.branch]?.cost ?? g.families[id].cost) +
       (p?.effects.find((e) => e.type === 'tax' && e.target === id)?.amount ?? 0)
     );
   }
@@ -273,8 +330,9 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
         E(
           'p',
           '',
-          (f.branches?.[i] ? g.elements[f.branches[i].tile] + ' · ' + f.branches[i].cost + ' mana · ' : '') +
-            describe(f.skills[i], g.players.length > 2),
+          (f.branches?.[i]
+            ? g.elements[f.branches[i].tile] + ' · ' + baseCost(f.branches[i].cost) + ' mana · '
+            : '') + describe(f.skills[i], g.players.length > 2),
         ),
       );
       stage.append(image('m' + id + i), details);
@@ -294,6 +352,10 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
         items.push(choice);
       }
     });
+    if (g.picks < totalPicks && !g.available.includes(id))
+      items.unshift(
+        E('small', '', owner ? 'Gekozen door ' + owner.name : 'Dit element zit al in het actieve team.'),
+      );
     if (!owner && g.canAct && g.available.includes(id))
       items.push(button('Kies ' + f.names[0], () => action('pick', { id }), 'pb-primary'));
     if ((!f.branches || m?.evolved) && g.picks === totalPicks && owner?.hp && owner === g.players[me]) {
@@ -310,7 +372,24 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
   }
   if (g.picks < totalPicks) {
     shell.classList.add('pb-draft');
+    const roster = E('div', 'pb-roster');
+    for (const p of g.players) {
+      const seat = E('div', p === turn ? 'pb-current' : '');
+      seat.append(E('b', '', p.name));
+      seat.title = p.name;
+      for (let i = 0; i < 2; i++) {
+        const m = p.team[i];
+        if (!m) seat.append(E('span', '', '·'));
+        else {
+          const slot = button('', () => info(m.id, p));
+          slot.append(image('m' + m.id + '0', g.families[m.id].names[0]));
+          seat.append(slot);
+        }
+      }
+      roster.append(seat);
+    }
     shell.append(
+      roster,
       E('p', 'pb-description', g.location.info),
       E(
         'strong',
@@ -326,6 +405,33 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
     function filter(tile) {
       for (const btn of filters.children) btn.setAttribute('aria-pressed', Number(btn.dataset.tile) === tile);
       catalog.replaceChildren();
+      const roll = button(
+        '',
+        () => {
+          session.rollUntil = performance.now() + 600;
+          roll.disabled = true;
+          action('randomPick', { tile, revision: g.revision });
+          setTimeout(() => {
+            roll.disabled = false;
+          }, 600);
+        },
+        'pb-choice',
+      );
+      roll.style.setProperty('--color', colors[tile] ?? '#ffda89');
+      roll.disabled = !g.canAct || !g.available.some((id) => tile === -1 || g.families[id].tile === tile);
+      if (!roll.disabled && session.rollUntil > performance.now()) {
+        roll.disabled = true;
+        setTimeout(() => {
+          roll.disabled = false;
+        }, session.rollUntil - performance.now());
+      }
+      roll.append(
+        E('div', 'pb-die', '⚄'),
+        E('b', '', 'Random'),
+        E('span', '', g.elements[tile] ?? 'Minst gekozen'),
+        E('small', '', 'Direct kiezen'),
+      );
+      catalog.append(roll);
       for (const f of byMana) {
         if (tile !== -1 && f.tile !== tile) continue;
         const { id } = f;
@@ -338,7 +444,7 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
           symbol,
           Object.assign(image('m' + id + '0'), { loading: 'lazy' }),
           E('b', '', f.names[0]),
-          E('span', '', f.cost + ' mana'),
+          E('span', '', baseCost(f.cost) + ' mana'),
           E(
             'small',
             '',
@@ -351,7 +457,7 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
                 : f.attack,
           ),
         );
-        card.disabled = !g.available.includes(id);
+        card.classList.toggle('pb-taken', !g.available.includes(id));
         catalog.append(card);
       }
       catalog.scrollTop = 0;
@@ -424,7 +530,30 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
     status = E('b');
   const turnText = E('span', 'pb-turn-text');
   status.append(turnText);
-  const map = button('', () => popup(g.location.name, E('p', '', g.location.info)));
+  const map = button('', () => {
+    const notes = [E('p', '', g.location.info)];
+    if (g.location.frost)
+      notes.push(
+        E(
+          'p',
+          '',
+          'Beschermd · ' +
+            (g.players
+              .filter((p) => p.frost && p.hp)
+              .map((p) => p.name)
+              .join(', ') || 'niemand'),
+        ),
+      );
+    if (g.location.freeSwap)
+      notes.push(
+        E(
+          'p',
+          '',
+          turn.name + (g.freeSwap ? ' kan nog gratis wisselen.' : ' heeft de gratis wissel gebruikt.'),
+        ),
+      );
+    popup(g.location.name, ...notes);
+  });
   map.ariaLabel = 'Arenakaart';
   map.innerHTML =
     '<svg width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2 5 10 2 18 5 26 2V19L18 22 10 19 2 22ZM10 2V19M18 5V22"/></svg>';
@@ -445,6 +574,8 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
       turnText.textContent = g.turnPhase === 'intro' ? turn.name + ' begint' : 'Beurtstart…';
       if (turn.id !== room.meId) return;
       if (g.turnPhase === 'intro') {
+        if (revealDone) await revealDone;
+        if (session !== playback || session.game !== g || !root.isConnected) return;
         const banner = E('div', 'pb-intro', 'Your Turn!');
         banner.setAttribute('role', 'status');
         shell.append(banner);
@@ -656,7 +787,11 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
         'pb-effect',
       );
       badge.ariaLabel = title;
-      badge.style.color = amount < 0 || ['curse', 'block', 'tax', 'burn', 'trap', 'leak', 'web', 'expose', 'confuse'].includes(type) ? '#ffa795' : '#92ffcc';
+      badge.style.color =
+        amount < 0 ||
+        ['curse', 'block', 'tax', 'burn', 'trap', 'leak', 'web', 'expose', 'confuse'].includes(type)
+          ? '#ffa795'
+          : '#92ffcc';
       stacks.get(pos).append(badge);
     }
   }
@@ -684,8 +819,12 @@ function draw({ room, game: g, els, E, action, state, sound, socket, handleAck }
           : active
             ? '▶ Beurt'
             : target
-              ? split ? '◎ Schade' : '◎ Doel'
-              : debuff ? '✦ Status' : '';
+              ? split
+                ? '◎ Schade'
+                : '◎ Doel'
+              : debuff
+                ? '✦ Status'
+                : '';
       paintEffects(p, teams[index]);
       update(hp[index].firstChild, p.hp, p.maxHp, p.hp + ' HP');
       hp[index].lastChild.textContent = p.berries + '/' + g.location.berryLimit;

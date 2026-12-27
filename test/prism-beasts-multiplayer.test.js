@@ -1,6 +1,7 @@
+const draftGame = require('./prism-beasts-fixture');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createGame, handleAction, serialize, results, tick } = require('../games/prism-beasts/server');
+const { handleAction, serialize, results, tick } = require('../games/prism-beasts/server');
 const { arenas } = require('../games/prism-beasts/catalog');
 
 function roster(n) {
@@ -10,7 +11,7 @@ function act(g, action, data = {}) {
   handleAction(g, g.players[g.turnIndex].id, action, { revision: g.revision, ...data });
 }
 function match(n, moveSeconds = 0) {
-  const g = createGame(roster(n), { arena: 'Coral Coast', moveSeconds, playerCount: n });
+  const g = draftGame(roster(n), { arena: 'Coral Coast', moveSeconds, playerCount: n });
   const order = Array.from({ length: n }, (_, i) => (g.first + i) % n);
   for (const index of [...order, ...order.slice().reverse()]) {
     assert.equal(g.turnIndex, index);
@@ -124,7 +125,7 @@ for (const n of [3, 4]) {
   test(n + ' NPC’s spelen alle arena’s uit met één winnaar', (t) => {
     seed(t);
     for (const { name } of arenas) {
-      const g = createGame(roster(n).map((p) => ({ ...p, isNpc: true })), { arena: name });
+      const g = draftGame(roster(n).map((p) => ({ ...p, isNpc: true })), { arena: name });
       for (let i = 0; !g.gameOver && i < 1200; i++) {
         assert.ok(g.players[g.turnIndex].hp);
         assert.ok(tick(g, Infinity));

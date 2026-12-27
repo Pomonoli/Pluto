@@ -163,6 +163,10 @@ function collect(game, runs) {
   if (bonusMoves) effect(game, { type: 'extraMove', amount: bonusMoves });
   const claimed = new Map();
   for (const { element, cells } of runs) {
+    if (arena.marsh && !game.healed && element < 5 && !me.team.some((m) => form(m).tile === element)) {
+      heal(me, 3);
+      game.healed = true;
+    }
     if (arena.match?.element === element) effect(game, arena.match.effect);
     for (const i of cells) if (!claimed.has(i)) claimed.set(i, element);
   }
@@ -189,6 +193,7 @@ function award(me, claimed, limit, cap = Infinity) {
 }
 
 function attack(game, m, echo) {
+  game.attacked = true;
   if (!echo) m.mana = 0;
   const stage = m.branch ?? Number(echo?.evolved ?? m.evolved);
   m.casts = (m.casts ?? 0) + 1;
@@ -209,6 +214,10 @@ function attack(game, m, echo) {
   if (cast.hasDamage) {
     const dodge = status(enemy, 'dodge');
     let loss = Math.max(0, raw + bonus - (confused ? 5 : 0));
+    if (enemy.frost) {
+      loss = Math.max(0, loss - 5);
+      enemy.frost = false;
+    }
     if (dodge) {
       loss = 0;
       dodge.amount--;
@@ -256,6 +265,9 @@ function expire(p, clock, types) {
 }
 function startTurn(game) {
   const p = game.players[game.turnIndex];
+  game.freeSwap = !!arenas[game.arena].freeSwap;
+  game.attacked = game.healed = false;
+  if (arenas[game.arena].frost) p.frost = true;
   expire(p, 'turns', ['shield', 'reflect', 'dodge']);
   const springs = p.effects.filter((e) => e.type === 'fountain');
   expire(p, 'turns', ['fountain']);
@@ -315,6 +327,16 @@ function advance(game, begin) {
       p.effects = p.effects.filter((e) => e.type !== 'tax' || e.turns !== 1);
       resolve(game);
       if (game.gameOver || (p.hp && game.moves > 0)) return;
+    }
+    // Resolve full mana before ticking durations: a cast may extend this turn.
+    if (p.hp && arenas[game.arena].amber && !game.attacked) {
+      const lowest = Math.min(...p.team.map((m) => m.mana));
+      const tied = p.team.filter((m) => m.mana === lowest);
+      if (grant(p, tied[random(tied.length)], 1)) {
+        frame(game, { type: 'end' });
+        resolve(game);
+        if (game.gameOver || (p.hp && game.moves > 0)) return;
+      }
     }
     const burn = status(p, 'burn'),
       leak = status(p, 'leak');

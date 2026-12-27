@@ -2,9 +2,9 @@
 
 Private, self-hosted minigameplatform voor vrienden, met realtime rooms, accounts, leaderboards en een installeerbare PWA.
 
-## Nieuw in versie 1.46.0
+## Nieuw in versie 1.47.0
 
-Nieuwe game Bolt Brawl: een artillerieduel voor twee tot vier spelers of computertegenstanders. Kies in het geheim een robot en plan elke beurt een sprong en een schot. Alle zetten worden tegelijk uitgevoerd en de laatste robot die overblijft, wint.
+Stem in Prism Beasts op een van tien arena’s. Bekijk alle teams tijdens de draft, inspecteer grijze monsters en kies direct met Random per element of uit de minst gekozen kleuren.
 
 ## Nieuw in versie 1.0.0
 

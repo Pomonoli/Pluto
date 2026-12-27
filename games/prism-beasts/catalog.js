@@ -651,5 +651,30 @@ const arenas = [
     start: { type: 'wild' },
     info: 'Elke beurt wordt een willekeurige tegel een prisma. Het past bij elk element, behalve berries.',
   },
+  {
+    name: 'Clockwork Citadel',
+    freeSwap: true,
+    info: 'Je eerste wissel zonder match per beurt kost geen zet.',
+  },
+  {
+    name: 'Moonlit Marsh',
+    marsh: true,
+    info: 'Je eerste match per beurt van een element dat je team mist, geneest 3 HP.',
+  },
+  {
+    name: 'Amber Wastes',
+    amber: true,
+    info: 'Beurt zonder aanval? Je monster met de minste mana krijgt 1 mana. Bij gelijkstand beslist het lot.',
+  },
+  {
+    name: 'Frostbound Palace',
+    frost: true,
+    info: 'De eerste monsteraanval op jou doet 5 minder schade. Je bescherming keert bij elke eigen beurtstart terug.',
+  },
+  {
+    name: 'Void Nexus',
+    discount: 1,
+    info: 'Alle aanvallen kosten 1 mana minder, ook na evolutie. Minimum 3 mana.',
+  },
 ].map((arena) => ({ berryLimit: 4, ...arena }));
 module.exports = { families, arenas, elements, form };

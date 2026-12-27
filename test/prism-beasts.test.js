@@ -1,7 +1,7 @@
+const draftGame = require('./prism-beasts-fixture');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
-  createGame,
   handleAction,
   serialize,
   tick,
@@ -20,7 +20,7 @@ function act(g, action, data) {
   if (g.turnPhase) handleAction(g, g.players[g.turnIndex].id, 'ready', { revision: g.revision });
 }
 function duel() {
-  const g = createGame(people, { arena: 'Coral Coast' });
+  const g = draftGame(people, { arena: 'Coral Coast' });
   for (const id of [0, 2, 4, 1]) act(g, 'pick', { id });
   return g;
 }
@@ -30,8 +30,8 @@ function seeded(t) {
 }
 const pattern = () => Array.from({ length: 35 }, (_, i) => ((i % 7) + Math.floor(i / 7)) % 6);
 test('arena, unieke snake draft, beurtcontrole en starthitpoints', () => {
-  assert.equal(normalizeRoomOptions({ arena: '???' }).arena, 'Random');
-  const g = createGame(people, { arena: 'Ember Cavern' });
+  assert.equal(normalizeRoomOptions({ arena: '???' }).arena, undefined);
+  const g = draftGame(people, { arena: 'Ember Cavern' });
   const a = g.first,
     b = 1 - a;
   assert.equal(serialize(g, people[a].id).location.name, 'Ember Cavern');
@@ -71,7 +71,7 @@ test('ongeldige zetten veranderen niets, ook bij rijgrens of vervalste input', (
   assert.deepEqual(g, copy);
   const move = moves(g.board)[0];
   act(g, 'swap', move);
-  assert.equal(g.revision, 6);
+  assert.equal(g.revision, copy.revision + 1);
   assert.equal(matches(g.board).length, 0);
   assert.ok(moves(g.board).length);
 });
@@ -239,7 +239,7 @@ test('prisma matcht alle elementen, nooit berries', () => {
 test('NPC’s draften en spelen alle arena’s uit met één winnaar', (t) => {
   seeded(t);
   for (const { name } of arenas) {
-    const g = createGame(
+    const g = draftGame(
       people.map((p) => ({ ...p, isNpc: true })),
       { arena: name },
     );

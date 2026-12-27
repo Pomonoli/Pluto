@@ -306,10 +306,19 @@ test('Prism Beasts deelt draft, arena en bord en hervat een duel na reconnect',(
   const join={name:'Bo',token:'bbbbbbbbbbbbbbbb',roomId};
   assert.ok(invoke(guest,'room:join',join).ok);
   assert.equal(invoke(guest,'room:setOptions',{arena:'Coral Coast'}).ok,false);
-  assert.ok(invoke(host,'room:setOptions',{arena:'Astral Ruins'}).ok);
+  assert.ok(invoke(host,'room:setOptions',{moveSeconds:0}).ok);
   assert.ok(invoke(host,'room:start').ok);
+  assert.ok(invoke(guest,'game:action',{action:'vote',data:{arena:4}}).ok);
+  invoke(guest,'room:leave');
+  const voter=makeSocket('voter');
+  assert.ok(invoke(voter,'room:join',join).resumed);
+  const ballot=events.findLast(e=>e.id==='voter'&&e.event==='room:state').payload.gameState;
+  assert.equal(ballot.myVote,4);
+  assert.equal(invoke(voter,'game:action',{action:'vote',data:{arena:1}}).ok,false);
+  assert.ok(invoke(host,'game:action',{action:'vote',data:{arena:4}}).ok);
   const game=runtime.rooms.get(roomId).gameState;
-  const clients=[host,guest];
+  require('../games/prism-beasts/server').tick(game,game.revealUntil);
+  const clients=[host,voter];
   for(let id=0;id<4;id++){
     assert.ok(invoke(clients[game.turnIndex],'game:action',{action:'pick',data:{id}}).ok);
   }
@@ -319,7 +328,7 @@ test('Prism Beasts deelt draft, arena en bord en hervat een duel na reconnect',(
   const move=require('../games/prism-beasts/board').moves(game.board)[0];
   assert.ok(invoke(clients[game.turnIndex],'game:action',{action:'swap',data:move}).ok);
   const snapshot=structuredClone(game);
-  invoke(guest,'room:leave');
+  invoke(voter,'room:leave');
   const resumed=makeSocket('back');
   assert.ok(invoke(resumed,'room:join',join).resumed);
   const view=events.findLast(e=>e.id==='back'&&e.event==='room:state').payload.gameState;

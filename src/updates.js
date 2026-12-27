@@ -990,6 +990,11 @@ const RELEASES = [
     features:[
       "In Bolt Brawl kies je in het geheim een robot en plan je elke beurt een sprong en een schot. Alle zetten worden tegelijk uitgevoerd."
     ]
+  },
+  {
+    version:'1.47.0',
+    features:['Stem in Prism Beasts op een van tien arena’s. Bekijk alle teams tijdens de draft, inspecteer grijze monsters en kies direct met Random per element of uit de minst gekozen kleuren.'],
+    improvements:['De arenakaart toont de resterende ijsbescherming en de beschikbaarheid van de gratis wissel.']
   }
 ];
 

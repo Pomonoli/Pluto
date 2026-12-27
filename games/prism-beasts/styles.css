@@ -281,7 +281,7 @@ body.prism-active #mobileGameHeader {
 }
 
 .pb-draft {
-  grid-template-rows: auto auto auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto auto minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
   gap: 0.8dvh;
 }
@@ -354,6 +354,7 @@ body.prism-active #mobileGameHeader {
   width: 18%;
   height: auto;
 }
+.pb-root .pb-taken,
 .pb-root .pb-choice:disabled {
   opacity: 0.7;
   filter: saturate(0.38);
@@ -773,4 +774,175 @@ body.prism-active #mobileGameHeader {
   text-shadow:
     0 0 7px currentColor,
     0 0 14px currentColor;
+}
+
+.pb-vote,
+.pb-reveal {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  gap: 1dvh;
+}
+.pb-roster {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+  text-align: center;
+  font-size: 0.82em;
+}
+.pb-roster > * {
+  padding: 5px 2px;
+  background: #081528ef;
+  border: 1px solid #ffffff38;
+  border-radius: 12px;
+}
+.pb-roster b,
+.pb-order,
+.pb-choice b,
+.pb-choice span {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pb-roster .pb-current,
+.pb-roster .pb-voted {
+  border-color: #79f4ff;
+  color: #aaf9ff;
+}
+.pb-current {
+  animation: pb-pulse-seat 1.5s ease-in-out infinite alternate;
+}
+@keyframes pb-pulse-seat {
+  to {
+    box-shadow:
+      inset 0 0 10px #53dfff70,
+      0 0 5px #53dfff90;
+  }
+}
+.pb-roster button,
+.pb-roster span {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  width: min(45%, 4.5dvh);
+  aspect-ratio: 1;
+  margin-top: 3px;
+  border-radius: 50%;
+  background: #ffffff10;
+}
+.pb-roster span {
+  outline: 1px dashed #ffffff50;
+  outline-offset: -2px;
+}
+.pb-ballots {
+  grid-auto-rows: max-content;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.pb-root .pb-ballot {
+  display: grid;
+  grid-template-columns: 31% 1fr;
+  align-items: center;
+  overflow: hidden;
+  min-height: max-content;
+  border: 1px solid #ffffff38;
+  border-radius: 16px;
+  background: #071428f5;
+  text-align: left;
+  font-size: 0.93em;
+  line-height: 1.27;
+  opacity: 1;
+}
+.pb-ballot[aria-pressed='true'] {
+  border-color: #7ffaff;
+  box-shadow: inset 0 0 16px #36cfff55;
+}
+.pb-ballot img {
+  height: 100%;
+  max-height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  contain: size;
+}
+.pb-ballot > div:last-child {
+  padding: 0.7em;
+}
+.pb-ballot span {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.86em;
+  font-weight: 500;
+  color: #ddeafa;
+}
+.pb-die {
+  color: #ffda89;
+  font: 3.2em/1 system-ui;
+  text-align: center;
+  transform: rotate(-12deg);
+}
+.pb-reveal {
+  grid-template-rows: auto 1fr;
+}
+.pb-award {
+  align-self: center;
+  justify-self: center;
+  padding: 1.3em;
+  text-align: center;
+  background: #081528ed;
+  border: 1px solid #ffda89;
+  border-radius: 22px;
+  box-shadow: 0 0 40px #ffda8944;
+  animation: pb-arrive 0.55s ease-out;
+}
+.pb-award strong {
+  display: block;
+  font-size: 1.5em;
+  color: #ffda89;
+  margin-top: 0.35em;
+}
+.pb-award p {
+  font-weight: 550;
+  line-height: 1.4;
+  margin-bottom: 0;
+}
+.pb-roll {
+  position: absolute;
+  pointer-events: none;
+  z-index: 4;
+  animation-duration: 0.32s;
+}
+.pb-roll img {
+  width: 110px;
+  height: 110px;
+  margin: auto;
+}
+@keyframes pb-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.8);
+  }
+}
+@media (max-height: 530px) {
+  .pb-shell:is(.pb-vote, .pb-draft, .pb-reveal) {
+    width: min(100vw, 600px);
+  }
+  .pb-draft .pb-description {
+    white-space: normal;
+    padding: 2px;
+  }
+}
+
+/* Keep the existing rematch controls reachable on short phones and with large text. */
+body.prism-active .result-modal-card {
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+body.prism-active .result-modal-actions button {
+  min-height: 44px;
 }

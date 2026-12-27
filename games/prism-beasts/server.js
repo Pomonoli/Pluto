@@ -1,6 +1,6 @@
 const { locked } = require('./powers');
 const { status } = require('./effects');
-const { random, moves, countBonuses, swap, playable, shuffle } = require('./board');
+const { random, matches, moves, countBonuses, swap, playable, shuffle } = require('./board');
 const { arenas, families, elements, form } = require('./catalog');
 const { targets, berryLimit, advance, frame, effect, resolve, startTurn, finishMove } = require('./engine');
 const durations = [0, 30, 10, 15, 45, 60];
@@ -11,11 +11,8 @@ function roomPlayerCount({ playerCount } = {}) {
 function drafting(game) {
   return game.picks < game.players.length * 2;
 }
-function normalizeRoomOptions({ arena, moveSeconds, playerCount } = {}) {
-  const choices = arenas.map((a) => a.name);
+function normalizeRoomOptions({ moveSeconds, playerCount } = {}) {
   return {
-    arena: choices.includes(arena) ? arena : 'Random',
-    choices,
     playerCount: roomPlayerCount({ playerCount }),
     counts,
     moveSeconds: durations.includes(moveSeconds) ? moveSeconds : 0,
@@ -28,11 +25,14 @@ function createGame(players, options) {
     (options?.playerCount != null && options.playerCount !== players.length)
   )
     throw Error('Kies een passend aantal spelers (2, 3 of 4).');
-  const { arena: choice, moveSeconds } = normalizeRoomOptions(options);
+  const { moveSeconds } = normalizeRoomOptions(options);
   const first = random(players.length);
   return {
     gameKey: 'prism-beasts',
-    arena: choice === 'Random' ? random(arenas.length) : arenas.findIndex((a) => a.name === choice),
+    arena: null,
+    votes: players.map((p) => (p.isNpc ? random(arenas.length) : null)),
+    voteUntil: Date.now() + 30000,
+    revealUntil: null,
     players: players.map(({ id, name, isNpc }, i) => {
       const hp = i === first ? 80 : 85;
       return { id, name, isNpc: !!isNpc, hp, maxHp: hp, berries: 0, movesPlayed: 0, effects: [], team: [] };
@@ -54,6 +54,30 @@ function createGame(players, options) {
     revision: 0,
     nextNpcAt: Date.now() + 1400,
   };
+}
+function finishVote(game, now) {
+  // Draw a ballot, keeping duplicate arena IDs at their full weight.
+  game.arena = game.votes[random(game.votes.length)];
+  const { frost, discount } = arenas[game.arena];
+  for (const p of game.players) {
+    if (frost) p.frost = true;
+    if (discount) p.discount = discount;
+  }
+  game.voteUntil = null;
+  game.nextNpcAt = game.revealUntil = now + 3000;
+}
+function randomPick(game, ids, tile) {
+  if (tile === -1) {
+    const counts = elements.map(() => 0);
+    for (const p of game.players) for (const m of p.team) counts[form(m).tile]++;
+    const colors = [...new Set(ids.map((id) => families[id].tile))];
+    const min = Math.min(...colors.map((i) => counts[i]));
+    const tied = colors.filter((i) => counts[i] === min);
+    tile = tied[random(tied.length)];
+  }
+  const pool = ids.filter((id) => families[id].tile === tile);
+  if (!pool.length) throw Error('Geen beschikbaar monster in deze kleur.');
+  return pool[random(pool.length)];
 }
 function available(game) {
   const team = game.players[game.turnIndex].team;
@@ -113,9 +137,14 @@ function schedule(game, now) {
 }
 function play(game, action, data, now = Date.now()) {
   const player = game.players[game.turnIndex];
-  const { id, a, b } = data ?? {};
+  let { id, a, b } = data ?? {};
   if (drafting(game)) {
-    if (action !== 'pick' || !available(game).includes(id)) throw Error('Kies een beschikbaar monster.');
+    const ids = available(game);
+    if (action === 'randomPick') {
+      if (data?.revision !== game.revision) throw Error('Deze keuze is verlopen.');
+      id = randomPick(game, ids, data.tile);
+    } else if (action !== 'pick' || !ids.includes(id)) throw Error('Kies een beschikbaar monster.');
+    game.randomMonster = action === 'randomPick' ? id : null;
     player.team.push({ id, mana: 0, evolved: false });
     game.picks++;
     const n = game.players.length;
@@ -129,7 +158,8 @@ function play(game, action, data, now = Date.now()) {
       if (!board) throw Error('Kies twee horizontaal of verticaal aangrenzende tegels.');
       game.events = [];
       game.board = board;
-      game.moves--;
+      if (game.freeSwap && !matches(board).length) game.freeSwap = false;
+      else game.moves--;
       frame(game, { type: 'swap', a, b });
     } else if (action === 'power') {
       const m = player.team.find((m) => m.id === id);
@@ -158,6 +188,7 @@ function play(game, action, data, now = Date.now()) {
         frame(game, { type: 'evolve', id });
       }
     } else throw Error('Onbekende actie.');
+    game.randomMonster = null;
     player.movesPlayed++;
     resolve(game);
     if (!game.gameOver) finishMove(game, begin);
@@ -166,6 +197,24 @@ function play(game, action, data, now = Date.now()) {
 }
 function handleAction(game, playerId, action, data) {
   const player = game.players[game.turnIndex];
+  if (game.voteUntil != null) {
+    const index = game.players.findIndex((p) => p.id === playerId && !p.isNpc);
+    const vote = data?.arena;
+    const now = Date.now();
+    if (
+      action !== 'vote' ||
+      index < 0 ||
+      game.votes[index] !== null ||
+      now >= game.voteUntil ||
+      (vote !== 'random' && !(Number.isInteger(vote) && arenas[vote]))
+    )
+      throw Error('Geen geldige arenastem.');
+    game.votes[index] = vote === 'random' ? random(arenas.length) : vote;
+    game.revision++;
+    if (!game.votes.includes(null)) finishVote(game, now);
+    return;
+  }
+  if (game.revealUntil != null) throw Error('De arena wordt onthuld.');
   if (game.gameOver || player.id !== playerId || player.isNpc) throw Error('Je bent niet aan de beurt.');
   const now = Date.now();
   if (game.turnPhase) {
@@ -187,6 +236,19 @@ function handleAction(game, playerId, action, data) {
 function tick(game, now = Date.now()) {
   const p = game.players[game.turnIndex];
   if (game.gameOver) return false;
+  if (game.voteUntil != null) {
+    if (now < game.voteUntil && game.votes.includes(null)) return false;
+    game.votes = game.votes.map((v) => v ?? random(arenas.length));
+    finishVote(game, now);
+    game.revision++;
+    return true;
+  }
+  if (game.revealUntil != null) {
+    if (now < game.revealUntil) return false;
+    game.revealUntil = null;
+    schedule(game, now);
+    return true;
+  }
   if (game.phaseUntil !== null && now >= game.phaseUntil) {
     completePhase(game, now);
     return true;
@@ -234,19 +296,33 @@ function tick(game, now = Date.now()) {
   return true;
 }
 function serialize(game, requesterId, connected) {
-  const { nextNpcAt, deadline, phaseUntil, ...state } = game;
+  const { nextNpcAt, deadline, phaseUntil, votes, voteUntil, revealUntil, ...state } = game;
   const active = state.players[state.turnIndex];
   return {
     ...state,
+    voting: voteUntil != null,
+    revealing: revealUntil != null,
+    ...(voteUntil != null && {
+      arenas,
+      voted: votes.map((v) => v !== null),
+      myVote: votes[state.players.findIndex((p) => p.id === requesterId)],
+      voteMs: Math.max(0, voteUntil - Date.now()),
+    }),
     remainingMs: deadline === null ? null : Math.max(0, deadline - Date.now()),
     kind: game.gameKey,
     families,
     elements,
-    available: drafting(game) ? available(game) : [],
+    available: voteUntil == null && revealUntil == null && drafting(game) ? available(game) : [],
     location: arenas[state.arena],
     ...(game.gameOver || drafting(game) ? { targetIndex: null, statusIndex: null } : targets(game)),
-    turnPlayerId: game.gameOver ? null : active.id,
-    canAct: !game.turnPhase && !game.gameOver && !active.isNpc && active.id === requesterId,
+    turnPlayerId: voteUntil != null || revealUntil != null || game.gameOver ? null : active.id,
+    canAct:
+      voteUntil == null &&
+      revealUntil == null &&
+      !game.turnPhase &&
+      !game.gameOver &&
+      !active.isNpc &&
+      active.id === requesterId,
     players: state.players.map((p) => ({ ...p, connected: p.isNpc || !!connected?.get(p.id) })),
   };
 }

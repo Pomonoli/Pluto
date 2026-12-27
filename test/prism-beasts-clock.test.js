@@ -1,7 +1,7 @@
+const draftGame = require('./prism-beasts-fixture');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
-  createGame,
   normalizeRoomOptions,
   handleAction,
   tick,
@@ -11,7 +11,7 @@ const { moves } = require('../games/prism-beasts/board');
 function duel(t, moveSeconds = 30) {
   let now = 100000;
   t.mock.method(Date, 'now', () => now);
-  const g = createGame(
+  const g = draftGame(
     [
       { id: 'a', name: 'Ada' },
       { id: 'b', name: 'Bo' },

@@ -1,11 +1,12 @@
+const draftGame = require('./prism-beasts-fixture');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { families, form } = require('../games/prism-beasts/catalog');
 const { resolve, finishMove } = require('../games/prism-beasts/engine');
-const { createGame, handleAction, tick, results } = require('../games/prism-beasts/server');
+const { handleAction, tick, results } = require('../games/prism-beasts/server');
 function setup(n, id, stage = 0) {
-  const g = createGame(
+  const g = draftGame(
     Array.from({ length: n }, (_, i) => ({ id: String(i), name: 'P' + i })),
     { arena: 'Coral Coast' },
   );
@@ -69,7 +70,7 @@ for (const n of [2, 3, 4]) {
   test(n + ' NPC’s spelen tot er één winnaar is', (t) => {
     let seed = 188 + n;
     t.mock.method(Math, 'random', () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
-    const g = createGame(
+    const g = draftGame(
       Array.from({ length: n }, (_, i) => ({ id: String(i), name: 'P' + i, isNpc: true })),
     );
     for (let i = 0; i < 800 && !g.gameOver; i++) tick(g, g.nextNpcAt + 1);

@@ -5,7 +5,7 @@ function status(p, type, target) {
   return p.effects.find((e) => e.type === type && e.target === target);
 }
 function manaCost(p, m) {
-  return form(m).cost + (status(p, 'tax', m.id)?.amount ?? 0);
+  return Math.max(3, form(m).cost - (p.discount ?? 0)) + (status(p, 'tax', m.id)?.amount ?? 0);
 }
 function grant(p, m, amount) {
   if (!m || status(p, 'block', m.id)) return 0;
