@@ -981,6 +981,15 @@ const RELEASES = [
   {
     version:"1.45.1",
     improvements:["In Dominoes trek en pas je automatisch als je geen steen kunt leggen. Tik op een steen om hem meteen te spelen. Alleen als hij aan beide kanten past, kies je het uiteinde."]
+  },
+  {
+    version:"1.46.0",
+    games:[
+      "Bolt Brawl"
+    ],
+    features:[
+      "In Bolt Brawl kies je in het geheim een robot en plan je elke beurt een sprong en een schot. Alle zetten worden tegelijk uitgevoerd."
+    ]
   }
 ];
 
