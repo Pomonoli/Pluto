@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.47.1 — Mooier en zwaarder in Bolt Brawl
+
+- Bolt Brawl ziet er mooier uit en alles heeft meer weerstand: bots en projectielen remmen in de lucht, landen zonder na te stuiteren en vliegen minder ver weg na een ontploffing.
+- Nieuw decor voor alle arena's, met belichte bots, schaduwen, brandplekken en rijkere ontploffingen. Het keuzescherm heeft een podium.
+- De richtlijn rekent met dezelfde luchtweerstand als het spel, en mikken gaat iets trager zodat je fijner kunt richten.
+
 ## v1.47.0 — Prism Beasts in tien arena’s
 
 - Stem in Prism Beasts op een van tien arena’s. Bekijk alle teams tijdens de draft, inspecteer grijze monsters en kies direct met Random per element of uit de minst gekozen kleuren.

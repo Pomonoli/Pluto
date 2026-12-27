@@ -1,8 +1,9 @@
 'use strict';
 
-const {W,GRAVITY,BOT_RADIUS:R,WEAPONS,BOTS,FRICTION}=require('./data');
+const {W,GRAVITY,DRAG,BOT_RADIUS:R,WEAPONS,BOTS,FRICTION}=require('./data');
 
 const DT=1/60;
+const BOT_DRAG=1-DRAG.bot*DT,SHOT_DRAG=1-DRAG.shot*DT;
 const SAMPLE=2;             // één replaypunt per twee stappen (30 Hz)
 const LAUNCH=.35;           // iedereen vuurt en springt op hetzelfde moment
 const PHASE_LIMIT=11;       // vangnet voor een fase die nooit tot rust komt
@@ -59,7 +60,7 @@ function simulate(world,actions,{strike=0,rise=0,record=true,random=Math.random,
       if(distance>R&&shielded(b,x,y)){emit('block',{id:b.id});continue}
       const f=1-.65*gap/range;
       hurt(b,damage*f,owner);
-      const push=(70+damage*3.2)*f/b.mass,n=distance||1;
+      const push=(60+damage*2.7)*f/b.mass,n=distance||1;
       b.vx+=(distance?dx/n:0)*push;
       b.vy+=(distance?dy/n:-1)*push*.75-push*.45;
       b.rest=false;b.still=0;
@@ -139,14 +140,14 @@ function simulate(world,actions,{strike=0,rise=0,record=true,random=Math.random,
     }
     if(b.bouncy)b.bouncy=Math.max(0,b.bouncy-DT);
     if(b.rest)return;
-    b.vy+=GRAVITY*DT;
+    b.vx*=BOT_DRAG;b.vy=b.vy*BOT_DRAG+GRAVITY*DT;
     const speed=Math.hypot(b.vx,b.vy);
     if(speed>1300){b.vx*=1300/speed;b.vy*=1300/speed}
     b.x+=b.vx*DT;b.y+=b.vy*DT;
     wrap(b);
     const hit=touch(b,R);
     if(hit){
-      const bounce=b.bouncy?.86:.18;
+      const bounce=b.bouncy?.82:.04;
       if(hit.vn<-70){
         b.vx-=hit.vn*bounce*hit.nx;b.vy-=hit.vn*bounce*hit.ny;
         if(b.bouncy)emit('bounce',{x:round(b.x),y:round(b.y)});
@@ -195,7 +196,7 @@ function simulate(world,actions,{strike=0,rise=0,record=true,random=Math.random,
       b.x+=nx*overlap*a.mass/total;b.y+=ny*overlap*a.mass/total;
       const vn=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
       if(vn<0){
-        const e=a.bouncy||b.bouncy?.9:vn<-60?.4:0;
+        const e=a.bouncy||b.bouncy?.9:vn<-60?.2:0;
         const impulse=-(1+e)*vn/(1/a.mass+1/b.mass);
         a.vx-=impulse/a.mass*nx;a.vy-=impulse/a.mass*ny;
         b.vx+=impulse/b.mass*nx;b.vy+=impulse/b.mass*ny;
@@ -224,7 +225,7 @@ function simulate(world,actions,{strike=0,rise=0,record=true,random=Math.random,
 
   function moveShot(s){
     s.age+=DT;
-    s.vy+=GRAVITY*DT;
+    s.vx*=SHOT_DRAG;s.vy=s.vy*SHOT_DRAG+GRAVITY*DT;
     s.x+=s.vx*DT;s.y+=s.vy*DT;
     wrap(s);
     if(s.y>world.water+6){s.gone=true;emit('splash',{x:round(s.x)});return}
@@ -261,12 +262,12 @@ function simulate(world,actions,{strike=0,rise=0,record=true,random=Math.random,
       const hit=touch(s,s.r);
       if(hit){
         if(!bounces)return explodeShot(s);
-        const e=s.kind==='bouncer'?.87:.45;
+        const e=s.kind==='bouncer'?.8:.36;
         if(hit.vn<-45||s.kind==='bouncer'){
           s.vx-=hit.vn*e*hit.nx;s.vy-=hit.vn*e*hit.ny;
           if(hit.vn<-120)emit('bounce',{x:round(s.x),y:round(s.y)});
         }
-        if(rolls&&hit.ny<-.6)s.vx*=1-2.6*DT;
+        if(rolls&&hit.ny<-.6)s.vx*=1-4.5*DT;
       }
       if(rolls){
         s.still=hit&&Math.hypot(s.vx,s.vy)<30?s.still+1:0;
@@ -281,7 +282,7 @@ function simulate(world,actions,{strike=0,rise=0,record=true,random=Math.random,
     for(const b of alive()){
       const dx=w.x-b.x,dy=w.y-b.y,d=Math.hypot(dx,dy);
       if(d>w.weapon.pull+R||d<6)continue;
-      const force=1700*(1-.5*d/w.weapon.pull)/b.mass*DT;
+      const force=2100*(1-.5*d/w.weapon.pull)/b.mass*DT;
       b.vx+=dx/d*force;b.vy+=dy/d*force;b.vx*=.985;b.vy*=.985;
       b.rest=false;b.still=0;
     }

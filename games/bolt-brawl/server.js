@@ -1,6 +1,6 @@
 'use strict';
 
-const {W,H,GRAVITY,BOT_RADIUS,WATER,WEAPONS,BOTS,PICKUPS,MAPS}=require('./data');
+const {W,H,GRAVITY,DRAG,BOT_RADIUS,WATER,WEAPONS,BOTS,PICKUPS,MAPS}=require('./data');
 const {simulate,LAUNCH}=require('./sim');
 
 const PICK_MS=60000,AIM_MS=45000,GRACE_MS=900,REPLAY_TAIL_MS=900;
@@ -247,7 +247,7 @@ function serialize(game,requesterId,connected){
   }
   return {
     kind:game.gameKey,phase:game.phase,turn:game.turn,gameOver:game.gameOver,resultText:game.resultText,
-    world:{w:W,h:H,gravity:GRAVITY,radius:BOT_RADIUS,launch:LAUNCH},
+    world:{w:W,h:H,gravity:GRAVITY,drag:DRAG,radius:BOT_RADIUS,launch:LAUNCH},
     map:map(game),water:game.water,catalog:{bots:BOTS,weapons:WEAPONS,pickups:PICKUPS},
     strike:Boolean(game.strike),rise:Boolean(game.rise),floodIn:Math.max(0,FLOOD_FROM-game.turn),
     remainingMs:game.gameOver||game.phase==='replay'?0:Math.max(0,game.deadline-now),

@@ -174,6 +174,17 @@ test('power-ups werken meteen en gif en ijs gaan over bij een aanraking',()=>{
   assert.ok(!r.get('a').fx.poisonVial&&!r.get('a').fx.iceVial);
 });
 
+test('bots remmen in de lucht, stuiteren niet na en vliegen niet ver weg van een treffer',()=>{
+  const {drag,gravity}=view(battle(['pixel','bunker']),'p0').world;
+  assert.ok(drag.bot>0&&drag.shot>0&&gravity>0,'de client krijgt de waarden voor de richtlijn');
+  const r=run([bot('a','pixel',300)],{a:{weapon:'jump',angle:-Math.PI/4,power:1}}),height=r.tracks[0].p.filter((_,i)=>i%2);
+  const landing=height.findIndex((y,i)=>i>10&&y>=600-BOT_RADIUS-1);
+  assert.ok(height.slice(landing).every(y=>y>=600-BOT_RADIUS-3),'geen stuiter na de landing');
+  assert.ok(r.get('a').x-300<BOTS.pixel.jump**2/gravity*.9,'luchtweerstand kort de sprong in');
+  const hit=run([bot('a','pixel',300),bot('b','schaar',450)],{a:{weapon:'missile',angle:-.05,power:1}});
+  assert.ok(Math.abs(hit.get('b').x-450)<40);
+});
+
 test('luchtaanval en stijgend water komen na de acties',()=>{
   const r=run([bot('a','bunker',300)],{},{strike:6,rise:120});
   const order=['strike','rise','dead'].map(k=>r.events.findIndex(e=>e.e===k));

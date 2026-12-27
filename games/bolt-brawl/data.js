@@ -1,31 +1,34 @@
 'use strict';
 
 // Wereldeenheden: 1280×720, y wijst naar beneden. De client krijgt deze catalogus via serialize().
-const W=1280,H=720,GRAVITY=900,BOT_RADIUS=28,WATER=672;
+const W=1280,H=720,GRAVITY=1050,BOT_RADIUS=28,WATER=672;
+
+// Luchtweerstand per seconde. De client gebruikt dezelfde waarden voor de richtlijn.
+const DRAG={bot:.55,shot:.22};
 
 // kind bepaalt het gedrag in sim.js; speed is de afvuursnelheid bij volle kracht.
 const WEAPONS={
   jump:{name:'Sprong',kind:'jump',cooldown:0,text:'Spring naar een betere plek. Rijd je onderweg over een power-up, dan pak je hem op.'},
-  missile:{name:'Raket',kind:'missile',cooldown:0,speed:980,damage:25,range:95,text:'Een middelgrote raket. Ontploft zodra hij een bot of platform raakt.'},
-  pointer:{name:'Bakengranaat',kind:'pointer',cooldown:3,speed:900,damage:25,range:95,text:'Rolt uit en zendt dan een baken uit. Daarna vallen er drie raketten rond die plek.'},
-  bouncer:{name:'Stuiterbom',kind:'bouncer',cooldown:2,speed:980,damage:35,range:130,fuse:[3,8],text:'Stuitert tegen alles behalve bots. Stel de timer in van 3 tot 8 seconden: dan ontploft hij sowieso.'},
+  missile:{name:'Raket',kind:'missile',cooldown:0,speed:1170,damage:25,range:95,text:'Een middelgrote raket. Ontploft zodra hij een bot of platform raakt.'},
+  pointer:{name:'Bakengranaat',kind:'pointer',cooldown:3,speed:1080,damage:25,range:95,text:'Rolt uit en zendt dan een baken uit. Daarna vallen er drie raketten rond die plek.'},
+  bouncer:{name:'Stuiterbom',kind:'bouncer',cooldown:2,speed:1170,damage:35,range:130,fuse:[3,8],text:'Stuitert tegen alles behalve bots. Stel de timer in van 3 tot 8 seconden: dan ontploft hij sowieso.'},
   bouncejump:{name:'Stuitersprong',kind:'bouncejump',cooldown:2,damage:28,text:'Je bot wordt vier seconden lang een stuiterbal en beschadigt elke tegenstander die hij raakt.'},
-  cluster:{name:'Clusterraket',kind:'cluster',cooldown:4,speed:980,damage:18,range:85,text:'Splitst op het hoogste punt in vijf raketten die over een breed gebied neerkomen.'},
+  cluster:{name:'Clusterraket',kind:'cluster',cooldown:4,speed:1170,damage:18,range:85,text:'Splitst op het hoogste punt in vijf raketten die over een breed gebied neerkomen.'},
   shield:{name:'Schild',kind:'shield',cooldown:2,text:'Een schild aan één kant dat projectielen, ontploffingen en bots de hele beurt terugkaatst.'},
-  grenade:{name:'Granaat',kind:'grenade',cooldown:3,speed:900,damage:45,range:155,text:'Stuitert, rolt uit en ontploft als hij stilligt. Grote straal en veel schade.'},
-  well:{name:'Zwart gat',kind:'well',cooldown:3,speed:940,damage:25,range:120,pull:300,text:'Opent waar het landt een zwart gat dat alle bots naar zich toe trekt en daarna ontploft.'},
-  drill:{name:'Boorraket',kind:'drill',cooldown:2,speed:980,damage:35,range:80,text:'Boort dwars door platforms heen en ontploft alleen tegen een bot. Schuilen helpt niet.'}
+  grenade:{name:'Granaat',kind:'grenade',cooldown:3,speed:1080,damage:45,range:155,text:'Stuitert, rolt uit en ontploft als hij stilligt. Grote straal en veel schade.'},
+  well:{name:'Zwart gat',kind:'well',cooldown:3,speed:1120,damage:25,range:120,pull:300,text:'Opent waar het landt een zwart gat dat alle bots naar zich toe trekt en daarna ontploft.'},
+  drill:{name:'Boorraket',kind:'drill',cooldown:2,speed:1170,damage:35,range:80,text:'Boort dwars door platforms heen en ontploft alleen tegen een bot. Schuilen helpt niet.'}
 };
 
 // Balken op het keuzescherm gaan van 1 tot 5.
 const BOTS={
-  bunker:{name:'Bunker',hp:140,mass:1.4,jump:560,accuracy:3,bars:{hp:5,weight:5,accuracy:3},weapons:['pointer','bouncer'],
+  bunker:{name:'Bunker',hp:140,mass:1.4,jump:670,accuracy:3,bars:{hp:5,weight:5,accuracy:3},weapons:['pointer','bouncer'],
     text:'Zwaar en taai. Moeilijk weg te duwen, maar springt niet ver.'},
-  pixel:{name:'Pixel',hp:115,mass:1,jump:650,accuracy:5,bars:{hp:2,weight:3,accuracy:5},weapons:['bouncejump','cluster'],
+  pixel:{name:'Pixel',hp:115,mass:1,jump:765,accuracy:5,bars:{hp:2,weight:3,accuracy:5},weapons:['bouncejump','cluster'],
     text:'Lichtvoetige scherpschutter met de langste richtlijn. Springt het gevecht in en uit.'},
-  rakker:{name:'Rakker',hp:130,mass:1.05,jump:630,accuracy:3,bars:{hp:4,weight:3,accuracy:3},weapons:['shield','grenade'],
+  rakker:{name:'Rakker',hp:130,mass:1.05,jump:745,accuracy:3,bars:{hp:4,weight:3,accuracy:3},weapons:['shield','grenade'],
     text:'Allrounder met een schild voor de verdediging en een zware granaat voor de aanval.'},
-  schaar:{name:'Schaar',hp:115,mass:.8,jump:700,accuracy:4,bars:{hp:2,weight:1,accuracy:4},weapons:['well','drill'],
+  schaar:{name:'Schaar',hp:115,mass:.8,jump:820,accuracy:4,bars:{hp:2,weight:1,accuracy:4},weapons:['well','drill'],
     text:'Snelle krab die ver springt en je uit elke schuilplaats haalt. Vliegt zelf ook ver weg.'}
 };
 
@@ -53,6 +56,6 @@ const MAPS=[
   {name:'Neon 7',theme:'neon',platforms:[[90,500,170,220],[370,400,160,320],[750,400,160,320],[1020,500,170,220],[555,560,170,30],[555,250,170,26]],
     spawns:[[175,500],[1105,500],[450,400],[830,400]]}
 ];
-const FRICTION={ice:1.1,jungle:6,lava:6,neon:5};
+const FRICTION={ice:2.4,jungle:12,lava:12,neon:10};
 
-module.exports={W,H,GRAVITY,BOT_RADIUS,WATER,WEAPONS,BOTS,PICKUPS,MAPS,FRICTION};
+module.exports={W,H,GRAVITY,DRAG,BOT_RADIUS,WATER,WEAPONS,BOTS,PICKUPS,MAPS,FRICTION};
