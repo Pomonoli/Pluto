@@ -1001,6 +1001,12 @@ const RELEASES = [
     improvements:[
       "Bolt Brawl ziet er mooier uit en alles heeft meer weerstand: bots en projectielen remmen in de lucht, landen zonder na te stuiteren en vliegen minder ver weg na een ontploffing."
     ]
+  },
+  {
+    version:"1.48.0",
+    features:[
+      "Acht nieuwe bots in Bolt Brawl: Tyran, Donder, Sheriff, Schim, Haai, Wachter, Leeuw en Vlerk, elk met twee eigen speciale wapens."
+    ]
   }
 ];
 

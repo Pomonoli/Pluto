@@ -26,8 +26,10 @@ function createGame(roomPlayers){
 const living=game=>game.players.filter(p=>p.alive);
 const map=game=>MAPS[game.mapIndex];
 const weaponsOf=p=>['jump','missile',...BOTS[p.bot].weapons];
-const isJump=key=>['jump','bouncejump'].includes(WEAPONS[key].kind);
-const usable=(p,key)=>weaponsOf(p).includes(key)&&!p.cd[key]&&!(p.fx.frozen&&isJump(key));
+const isJump=key=>Boolean(WEAPONS[key].leap);
+const stuck=p=>p.fx.frozen||p.fx.rooted;
+const AMMO_START=3,AMMO_MAX=WEAPONS.revolver.ammo;
+const usable=(p,key)=>weaponsOf(p).includes(key)&&!p.cd[key]&&!(stuck(p)&&isJump(key));
 
 function choose(game,p,bot){
   p.bot=BOTS[bot]?bot:pick(BOT_KEYS);
@@ -41,7 +43,7 @@ function startBattle(game){
   for(let i=spots.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[spots[i],spots[j]]=[spots[j],spots[i]]}
   game.players.forEach((p,i)=>{
     const {hp,weapons}=BOTS[p.bot];
-    Object.assign(p,spots[i],{hp,maxHp:hp,cd:Object.fromEntries(weapons.map(k=>[k,0])),fx:{}});
+    Object.assign(p,spots[i],{hp,maxHp:hp,cd:Object.fromEntries(weapons.map(k=>[k,0])),fx:{},ammo:weapons.includes('revolver')?AMMO_START:0});
   });
   game.log.unshift(`Het gevecht begint op ${map(game).name}.`);
   beginTurn(game);
@@ -65,6 +67,7 @@ function parseAction(p,data){
   const weapon=String(data?.weapon||'');
   if(!Object.hasOwn(WEAPONS,weapon)||!weaponsOf(p).includes(weapon))throw new Error('Dit wapen heeft je bot niet.');
   if(p.cd[weapon])throw new Error('Dit wapen is nog aan het afkoelen.');
+  if(p.fx.rooted&&isJump(weapon))throw new Error('Je bot zit vast en kan niet springen.');
   if(p.fx.frozen&&isJump(weapon))throw new Error('Je bot is bevroren en kan niet springen.');
   const angle=Number(data.angle),power=Number(data.power);
   if(!Number.isFinite(angle)||!Number.isFinite(power))throw new Error('Mik eerst.');
@@ -74,7 +77,7 @@ function parseAction(p,data){
   return action;
 }
 
-const fighters=game=>living(game).map(p=>({id:p.id,bot:p.bot,x:p.x,y:p.y,hp:p.hp,maxHp:p.maxHp,cd:{...p.cd},fx:{...p.fx}}));
+const fighters=game=>living(game).map(p=>({id:p.id,bot:p.bot,x:p.x,y:p.y,hp:p.hp,maxHp:p.maxHp,cd:{...p.cd},fx:{...p.fx},ammo:p.ammo}));
 const world=game=>({map:map(game),water:game.water,bots:fighters(game),pickups:game.pickups.map(p=>({...p}))});
 
 function resolve(game,now=Date.now()){
@@ -88,7 +91,7 @@ function resolve(game,now=Date.now()){
   game.replay={startedAt:now,duration,step,tracks,events,actions,
     // De uitkomst blijft op de server tot iedereen de beurt gezien heeft.
     after:{water:state.water,pickups:state.pickups,
-      bots:state.bots.map(({id,x,y,hp,cd,fx,dead,dealt})=>({id,x,y,hp,cd,fx,dead,dealt}))}};
+      bots:state.bots.map(({id,x,y,hp,cd,fx,ammo,dead,dealt})=>({id,x,y,hp,cd,fx,ammo,dead,dealt}))}};
   game.deadline=now+duration+REPLAY_TAIL_MS;
 }
 
@@ -100,6 +103,7 @@ function finishTurn(game,now=Date.now()){
     const p=game.players.find(q=>q.id===b.id);
     p.x=b.x;p.y=b.y;p.hp=b.hp;p.dealt+=b.dealt;
     for(const k of Object.keys(b.cd))p.cd[k]=Math.max(0,b.cd[k]-1);
+    if(BOTS[p.bot].weapons.includes('revolver'))p.ammo=Math.min(AMMO_MAX,b.ammo+1);
     p.fx={};
     for(const [k,n] of Object.entries(b.fx)){
       const left=k.endsWith('Vial')?n:n-1;
@@ -190,6 +194,7 @@ function tick(game,now=Date.now()){
 
 // ---- NPC ----
 // Probeert willekeurige acties uit in dezelfde simulatie en neemt met wat mikfout de beste.
+const DIRECT=new Set(['beam','bullet','bat','tail','whip','shark']); // hiermee mikt een NPC ook recht op zijn doel
 function npcAction(game,p){
   const enemies=living(game).filter(q=>q!==p),bot=BOTS[p.bot];
   const nearest=q=>Math.min(...enemies.map(e=>Math.hypot(e.x-q.x,e.y-q.y)));
@@ -205,10 +210,13 @@ function npcAction(game,p){
     for(const b of state.bots){
       if(b===me)continue;
       const before=enemies.find(e=>e.id===b.id).hp;
-      value+=(before-b.hp)+(b.dead?35:0);
+      value+=(before-b.hp)+(b.dead?35:0)+(b.fx.rooted?8:0);
     }
     value-=(p.hp-me.hp)*1.3+(me.dead?400:0)+Math.max(0,me.y-(game.water-game.rise-40))*3;
     value+=(me.picked||0)*(p.hp<p.maxHp*.6?26:18);
+    if(WEAPONS[action.weapon].kind==='ghost')value+=p.hp<p.maxHp*.45?14:2;
+    // Een half leeg magazijn alleen gebruiken als het echt iets oplevert.
+    if(action.weapon==='revolver')value-=(AMMO_MAX-p.ammo)*2;
     if(isJump(action.weapon)){
       value+=Math.min(8,(start-nearest(me))*.02);
       if(game.strike)value+=roofed(me)?10:-2;
@@ -221,7 +229,8 @@ function npcAction(game,p){
     const samples=weapon==='jump'?16:32;
     for(let i=0;i<samples;i++){
       const target=pick(enemies),side=target.x<p.x?Math.PI:0,lift=Math.random()*1.35-.12;
-      const angle=weapon==='jump'?-Math.PI/2+(Math.random()-.5)*2.2:side?Math.PI+lift:-lift;
+      const direct=DIRECT.has(WEAPONS[weapon].kind)&&i%2===0,angle=weapon==='jump'||WEAPONS[weapon].kind==='blink'?-Math.PI/2+(Math.random()-.5)*2.6
+        :direct?Math.atan2(target.y-p.y,target.x-p.x)+(Math.random()-.5)*.12:side?Math.PI+lift:-lift;
       const fuse=WEAPONS[weapon].fuse;
       consider({weapon,angle,power:.35+Math.random()*.65,...(fuse&&{fuse:fuse[0]+Math.floor(Math.random()*4)})});
     }
@@ -255,7 +264,7 @@ function serialize(game,requesterId,connected){
       id:p.id,name:p.name,isNpc:p.isNpc,index:p.index,connected:p.isNpc||Boolean(connected.get(p.id)),
       // Keuzes van anderen blijven geheim tot iedereen vastligt.
       ready:picking?Boolean(p.bot):Boolean(p.action),bot:picking&&p!==me?null:p.bot,
-      x:Math.round(p.x),y:Math.round(p.y),hp:p.hp,maxHp:p.maxHp,alive:p.alive,dealt:p.dealt,cd:p.cd,fx:p.fx
+      x:Math.round(p.x),y:Math.round(p.y),hp:p.hp,maxHp:p.maxHp,alive:p.alive,dealt:p.dealt,cd:p.cd,fx:p.fx,ammo:p.ammo||0
     })),
     pickups:game.pickups,replay,myAction:me?.action||null,log:game.log.slice(0,12)
   };

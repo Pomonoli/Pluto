@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.48.0 — Acht nieuwe bots in Bolt Brawl
+
+- Acht nieuwe bots in Bolt Brawl: Tyran, Donder, Sheriff, Schim, Haai, Wachter, Leeuw en Vlerk, elk met twee eigen speciale wapens.
+- Nieuwe soorten wapens: stralen door muren, een revolver met munitie, een lasso die bots vastzet, een gifwolk, bliksemrunen, zoekende vleermuizen die je genezen, een teleportsprong en aanvalssprongen die bij de landing toeslaan.
+- Aanvallen zonder projectiel tonen bij het mikken welk gebied ze raken.
+- Het keuzescherm heeft een rij met alle bots, zodat je meteen de juiste kiest.
+
 ## v1.47.1 — Mooier en zwaarder in Bolt Brawl
 
 - Bolt Brawl ziet er mooier uit en alles heeft meer weerstand: bots en projectielen remmen in de lucht, landen zonder na te stuiteren en vliegen minder ver weg na een ontploffing.

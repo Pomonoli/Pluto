@@ -9,16 +9,18 @@ const LAUNCH=.35;           // iedereen vuurt en springt op hetzelfde moment
 const PHASE_LIMIT=11;       // vangnet voor een fase die nooit tot rust komt
 const SHIELD_RADIUS=58,SHIELD_ARC=1.05;
 const POISON=10;
+const GHOST=4;               // seconden onraakbaar
+const DIRECT=new Set(['bullet','star','bat']);
 
 // Speelt één volledige beurt af. `world` wordt aangepast:
 // {map, water, bots:[{id,bot,x,y,hp,maxHp,cd,fx}], pickups:[{id,kind,x,y}]}
 // `actions` is {botId:{weapon,angle,power,fuse}}. Met record:false blijft de replay leeg (NPC's).
 function simulate(world,actions,{strike=0,rise=0,record=true,random=Math.random,extras=true}={}){
   const {map}=world,rects=map.platforms,friction=FRICTION[map.theme]??6;
-  const bots=world.bots.map(b=>Object.assign(b,{vx:0,vy:0,rest:false,still:0,dying:0,bouncy:0,shield:null,hitAt:{},dealt:0,dead:false,
+  const bots=world.bots.map(b=>Object.assign(b,{vx:0,vy:0,rest:false,still:0,dying:0,bouncy:0,shield:null,leap:null,anchor:false,ghost:0,hitAt:{},dealt:0,dead:false,
     mass:BOTS[b.bot].mass}));
   const byId=new Map(bots.map(b=>[b.id,b]));
-  let shots=[],falling=[],wells=[],step=0,t=0,nextId=1,launched=false;
+  let shots=[],falling=[],wells=[],queue=[],step=0,t=0,nextId=1,launched=false;
   const events=[],tracks=[];
 
   const emit=(e,data)=>{if(record)events.push({t:Math.round(t*1000),e,...data})};
@@ -33,17 +35,22 @@ function simulate(world,actions,{strike=0,rise=0,record=true,random=Math.random,
   }
   for(const b of bots)b.track=track(b.id,'bot');
 
+  const later=(delay,run)=>queue.push({at:t+delay,run});
+  const foes=b=>alive().filter(q=>q!==b&&!q.ghost);
+
   function hurt(b,amount,ownerId){
-    if(b.dead||b.dying)return;
+    if(b.dead||b.dying||b.ghost)return 0;
     const owner=byId.get(ownerId);
     let d=amount;
     if(owner?.fx.damage)d*=1.5;
     if(b.fx.armor)d*=.5;
+    if(b.leap?.kind==='slam')d*=.5;
     d=Math.min(b.hp,Math.max(1,round(d)));
     b.hp-=d;
     if(owner&&owner!==b)owner.dealt+=d;
     emit('hurt',{id:b.id,d,hp:b.hp});
     if(b.hp<=0){b.dying=.7;emit('dying',{id:b.id})}
+    return d;
   }
 
   function shielded(b,x,y){
@@ -52,14 +59,17 @@ function simulate(world,actions,{strike=0,rise=0,record=true,random=Math.random,
     return Math.abs(Math.atan2(Math.sin(diff),Math.cos(diff)))<SHIELD_ARC;
   }
 
-  function blast(x,y,range,damage,owner,kind='boom'){
+  // spare: deze bot blijft ongedeerd (de aanvaller zelf bij wapens van dichtbij).
+  function blast(x,y,range,damage,owner,kind='boom',spare=null){
     emit('boom',{x:round(x),y:round(y),r:range,k:kind});
     for(const b of alive()){
+      if(b.id===spare||b.ghost)continue;
       const dx=b.x-x,dy=b.y-y,distance=Math.hypot(dx,dy),gap=Math.max(0,distance-R);
       if(gap>=range)continue;
       if(distance>R&&shielded(b,x,y)){emit('block',{id:b.id});continue}
       const f=1-.65*gap/range;
       hurt(b,damage*f,owner);
+      if(b.anchor)continue;
       const push=(60+damage*2.7)*f/b.mass,n=distance||1;
       b.vx+=(distance?dx/n:0)*push;
       b.vy+=(distance?dy/n:-1)*push*.75-push*.45;
@@ -80,6 +90,93 @@ function simulate(world,actions,{strike=0,rise=0,record=true,random=Math.random,
     return s;
   }
 
+  function throwFrom(b,w,angle,speed,extra={}){
+    const c=Math.cos(angle),s=Math.sin(angle),x=b.x+c*(R+12),y=b.y-6+s*(R+12);
+    shoot(w.kind,w,x,y,c*speed,s*speed,b.id,extra);
+    emit('fire',{id:b.id,x:round(x),y:round(y)});
+  }
+  const able=b=>!b.dead&&!b.dying;
+  // Reeksen projectielen die vlak na elkaar vertrekken.
+  const VOLLEY={
+    rune(b,a,w){for(const f of [.72,1,1.28])throwFrom(b,w,a.angle,w.speed*a.power*f,{r:9})},
+    shark(b,a,w){[0,-.1,.1].forEach((d,i)=>later(i*.13,()=>able(b)&&throwFrom(b,w,a.angle+d,w.speed*a.power,{r:6})))},
+    bullet(b,a,w){
+      const n=b.ammo;b.ammo=0;
+      for(let i=0;i<n;i++)later(i*.11,()=>able(b)&&throwFrom(b,w,a.angle,w.speed*a.power,{r:5,spare:true}));
+    },
+    bat(b,a,w){for(let i=0;i<6;i++)later(i*.07,()=>able(b)&&throwFrom(b,w,a.angle+(i%3-1)*.13,w.speed,{r:9,spare:true,float:2.4}))}
+  };
+  // Aanvallen zonder projectiel: straal, staart, lasso, brul en flits.
+  const MELEE={
+    beam(b,a,w){
+      emit('charge',{id:b.id});
+      later(.28,()=>{
+        if(!able(b))return;
+        const c=Math.cos(a.angle),s=Math.sin(a.angle),y=b.y-6;
+        emit('beam',{id:b.id,x:round(b.x),y:round(y),a:a.angle,w:w.width});
+        for(const q of foes(b)){
+          const dx=q.x-b.x,dy=q.y-y;
+          if(dx*c+dy*s<0||Math.abs(dx*s-dy*c)>R*.85+w.width)continue;
+          hurt(q,w.damage,b.id);
+          if(!q.anchor){q.vx+=c*150/q.mass;q.vy+=s*110/q.mass-70;q.rest=false;q.still=0}
+        }
+      });
+    },
+    tail(b,a,w){
+      emit('tail',{id:b.id,a:a.angle});
+      later(.2,()=>able(b)&&blast(b.x+Math.cos(a.angle)*70,b.y+Math.sin(a.angle)*56,w.range,w.damage,b.id,'boom',b.id));
+    },
+    whip(b,a,w){
+      emit('whip',{id:b.id,a:a.angle,r:w.range});
+      later(.2,()=>{
+        if(!able(b))return;
+        for(const q of foes(b)){
+          const dx=q.x-b.x,dy=q.y-b.y,d=Math.hypot(dx,dy)||1;
+          if(d>w.range+R*.6||(dx*Math.cos(a.angle)+dy*Math.sin(a.angle))/d<.55)continue;
+          if(shielded(q,b.x,b.y)){emit('block',{id:q.id});continue}
+          hurt(q,w.damage,b.id);q.fx.rooted=2;emit('fx',{id:q.id,k:'rooted',by:b.id});
+        }
+      });
+    },
+    roar(b,a,w){
+      emit('roar',{id:b.id,x:round(b.x),y:round(b.y),r:w.range});
+      later(.12,()=>{
+        if(!able(b))return;
+        for(const q of foes(b)){
+          const dx=q.x-b.x,dy=q.y-b.y,d=Math.hypot(dx,dy)||1;
+          if(d>w.range+R)continue;
+          if(shielded(q,b.x,b.y)){emit('block',{id:q.id});continue}
+          hurt(q,w.damage,b.id);
+          if(q.anchor)continue;
+          const push=620*(1-.45*d/w.range)/q.mass;
+          q.vx+=dx/d*push;q.vy+=dy/d*push*.5-230/q.mass;q.rest=false;q.still=0;
+        }
+      });
+    },
+    blink(b,a,w){
+      const to={x:Math.max(R,Math.min(W-R,b.x+Math.cos(a.angle)*w.reach*a.power)),y:Math.max(R+12,Math.min(world.water-R-6,b.y+Math.sin(a.angle)*w.reach*a.power))};
+      // Is de plek bezet door een platform, dan land je op het laatste vrije punt op weg ernaartoe.
+      let spot=b;
+      for(let u=1;u>0;u-=.04){const x=b.x+(to.x-b.x)*u,y=b.y+(to.y-b.y)*u;if(free(x,y)){spot={x,y};break}}
+      emit('blink',{id:b.id,x:round(b.x),y:round(b.y),tx:round(spot.x),ty:round(spot.y)});
+      b.x=spot.x;b.y=spot.y;b.vx=b.vy=0;b.rest=false;b.still=0;
+      later(.16,()=>{
+        if(!able(b))return;
+        for(let i=0;i<8;i++){const v=-Math.PI*i/7;shoot('star',w,b.x+Math.cos(v)*R,b.y-6+Math.sin(v)*R,Math.cos(v)*640,Math.sin(v)*640,b.id,{r:7,spare:true,float:.7})}
+      });
+    }
+  };
+  // Klap bij de landing van een aanvalssprong.
+  function crash(b){
+    const {kind,w}=b.leap;b.leap=null;
+    emit('crash',{id:b.id,x:round(b.x),y:round(b.y),k:kind});
+    if(kind==='whirl'){for(const q of foes(b))if(Math.hypot(q.x-b.x,q.y-b.y)<w.range+R)blast(q.x,q.y+6,50,w.damage,b.id,'water',b.id);return}
+    if(kind==='slam'){b.mass=BOTS[b.bot].mass;b.anchor=true;b.vx=b.vy=0}
+    const x=b.x,y=b.y+12;
+    blast(x,y,w.range,w.damage,b.id,'boom',b.id);
+    if(kind==='stomp')for(const i of [1,2])for(const side of [-1,1])later(i*.1,()=>blast(x+side*i*75,y,58,w.damage*.45,b.id,'boom',b.id));
+  }
+
   function launch(){
     launched=true;
     for(const b of alive()){
@@ -89,12 +186,16 @@ function simulate(world,actions,{strike=0,rise=0,record=true,random=Math.random,
       if(w.kind==='shield'){
         b.shield={angle:a.angle};
         emit('shield',{id:b.id,a:a.angle});
-      }else if(w.kind==='jump'||w.kind==='bouncejump'){
+      }else if(w.leap){
         const v=BOTS[b.bot].jump*a.power;
         b.vx=c*v;b.vy=s*v;b.rest=false;
         if(w.kind==='bouncejump'){b.bouncy=4;b.bounceDamage=w.damage}
+        else if(w.kind==='ghost'){b.ghost=GHOST;emit('ghost',{id:b.id})}
+        else if(w.kind!=='jump'){b.leap={kind:w.kind,w,from:t};if(w.kind==='slam')b.mass*=2.5;emit('leap',{id:b.id,k:w.kind})}
         emit('jump',{id:b.id,b:w.kind==='bouncejump'?1:0});
-      }else{
+      }else if(MELEE[w.kind])MELEE[w.kind](b,a,w);
+      else if(VOLLEY[w.kind])VOLLEY[w.kind](b,a,w);
+      else{
         const v=w.speed*a.power;
         const x=b.x+c*(R+12),y=b.y-6+s*(R+12);
         shoot(w.kind,w,x,y,c*v,s*v,b.id,{fuse:a.fuse||0});
@@ -102,6 +203,8 @@ function simulate(world,actions,{strike=0,rise=0,record=true,random=Math.random,
       }
     }
   }
+
+  const free=(x,y)=>rects.every(([l,top,w,h])=>Math.hypot(x-Math.max(l,Math.min(l+w,x)),y-Math.max(top,Math.min(top+h,y)))>=R-1);
 
   // Botsing cirkel-rechthoek; geeft de normaal terug of null.
   function touch(o,r){
@@ -139,6 +242,7 @@ function simulate(world,actions,{strike=0,rise=0,record=true,random=Math.random,
       if(b.dying<=0){kill(b,'boom');blast(b.x,b.y,140,22,b.id,'self');return}
     }
     if(b.bouncy)b.bouncy=Math.max(0,b.bouncy-DT);
+    if(b.ghost)b.ghost=Math.max(0,b.ghost-DT);
     if(b.rest)return;
     b.vx*=BOT_DRAG;b.vy=b.vy*BOT_DRAG+GRAVITY*DT;
     const speed=Math.hypot(b.vx,b.vy);
@@ -153,6 +257,7 @@ function simulate(world,actions,{strike=0,rise=0,record=true,random=Math.random,
         if(b.bouncy)emit('bounce',{x:round(b.x),y:round(b.y)});
         else if(hit.vn<-260)emit('land',{x:round(b.x-hit.nx*R),y:round(b.y-hit.ny*R)});
       }
+      if(b.leap&&hit.ny<-.6&&t-b.leap.from>.12)crash(b);
       if(hit.ny<-.6&&!b.bouncy)b.vx*=1-Math.min(1,friction*DT);
     }
     if(hit&&hit.ny<-.6&&Math.hypot(b.vx,b.vy)<16){
@@ -173,6 +278,7 @@ function simulate(world,actions,{strike=0,rise=0,record=true,random=Math.random,
     const list=alive();
     for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
       const a=list[i],b=list[j];
+      if(a.ghost||b.ghost)continue;
       let nx=b.x-a.x,ny=b.y-a.y,d=Math.hypot(nx,ny);
       const reach=a.shield||b.shield?SHIELD_RADIUS+R:R*2;
       if(d>=reach||(a.rest&&b.rest))continue;
@@ -206,6 +312,9 @@ function simulate(world,actions,{strike=0,rise=0,record=true,random=Math.random,
         emit('bump',{x:round((a.x+b.x)/2),y:round((a.y+b.y)/2)});
         hurt(to,from.bounceDamage,from.id);
       }
+      for(const [from,to] of [[a,b],[b,a]])if(from.leap?.kind==='slam'&&t-(from.hitAt[to.id]??-9)>.8){
+        from.hitAt[to.id]=t;blast((a.x+b.x)/2,(a.y+b.y)/2,50,16,from.id,'boom',from.id);
+      }
       a.rest=b.rest=false;
     }
   }
@@ -220,12 +329,45 @@ function simulate(world,actions,{strike=0,rise=0,record=true,random=Math.random,
     }else if(s.kind==='well'){
       wells.push({x:s.x,y:s.y,left:1.15,owner:s.owner,weapon:w});
       emit('well',{x:round(s.x),y:round(s.y),r:w.pull});
-    }else blast(s.x,s.y,w.range,w.damage,s.owner,s.kind==='grenade'?'big':'boom');
+    }else if(s.kind==='gas'){
+      emit('gas',{x:round(s.x),y:round(s.y),r:w.range});
+      for(let i=0;i<5;i++)later(.25+i*.55,()=>{for(const b of alive())if(!b.ghost&&Math.hypot(b.x-s.x,b.y-s.y)<w.range+R*.4)hurt(b,w.damage,s.owner)});
+    }else if(s.kind==='rune'){
+      blast(s.x,s.y,w.range,w.damage,s.owner);
+      later(.4,()=>{
+        emit('bolt',{x:round(s.x),y:round(s.y)});
+        for(const b of alive())if(!b.ghost&&Math.abs(b.x-s.x)<R+14&&b.y<s.y+R)hurt(b,w.bolt,s.owner);
+      });
+    }else blast(s.x,s.y,w.range,w.damage,s.owner,s.kind==='grenade'||s.kind==='lion'?'big':'boom');
+  }
+
+  // Vleermuizen buigen af naar de dichtste vijand in de buurt.
+  function seek(s){
+    let near=null,best=300;
+    for(const b of alive()){const d=Math.hypot(b.x-s.x,b.y-s.y);if(b.id!==s.owner&&!b.ghost&&d<best){best=d;near=b}}
+    if(!near)return;
+    const speed=s.weapon.speed,k=Math.min(1,7*DT);
+    s.vx+=((near.x-s.x)/best*speed-s.vx)*k;s.vy+=((near.y-s.y)/best*speed-s.vy)*k;
+  }
+  // Kogels, werpsterren en vleermuizen raken zonder ontploffing.
+  function strikeBot(s,b){
+    s.gone=true;
+    const d=hurt(b,s.weapon.damage,s.owner);
+    emit('hit',{x:round(s.x),y:round(s.y),k:s.kind});
+    if(!b.anchor){b.vx+=s.vx*.045/b.mass;b.vy+=s.vy*.03/b.mass-18;b.rest=false;b.still=0}
+    const owner=byId.get(s.owner);
+    if(s.kind==='bat'&&d&&owner&&!owner.dead&&!owner.dying){
+      const gain=Math.min(owner.maxHp-owner.hp,Math.ceil(d/2));
+      if(gain>0){owner.hp+=gain;emit('heal',{id:owner.id,d:gain,hp:owner.hp})}
+    }
   }
 
   function moveShot(s){
     s.age+=DT;
-    s.vx*=SHOT_DRAG;s.vy=s.vy*SHOT_DRAG+GRAVITY*DT;
+    if(s.float){
+      if(s.age>s.float){s.gone=true;return}
+      if(s.kind==='bat')seek(s);
+    }else{s.vx*=SHOT_DRAG;s.vy=s.vy*SHOT_DRAG+GRAVITY*DT}
     s.x+=s.vx*DT;s.y+=s.vy*DT;
     wrap(s);
     if(s.y>world.water+6){s.gone=true;emit('splash',{x:round(s.x)});return}
@@ -238,9 +380,10 @@ function simulate(world,actions,{strike=0,rise=0,record=true,random=Math.random,
       return;
     }
 
-    const rolls=s.kind==='pointer'||s.kind==='grenade',bounces=rolls||s.kind==='bouncer';
+    const rolls=['pointer','grenade','rune','gas'].includes(s.kind),bounces=rolls||s.kind==='bouncer';
     for(const b of alive()){
       const dx=s.x-b.x,dy=s.y-b.y,d=Math.hypot(dx,dy)||1;
+      if(b.ghost||(s.spare&&b.id===s.owner))continue;
       if(b.id===s.owner&&!s.free){if(d>R+s.r+16||s.age>.6)s.free=true;else continue}
       if(b.shield&&d<SHIELD_RADIUS+s.r&&d>SHIELD_RADIUS-24&&shielded(b,s.x,s.y)){
         const nx=dx/d,ny=dy/d,vn=s.vx*nx+s.vy*ny;
@@ -251,6 +394,7 @@ function simulate(world,actions,{strike=0,rise=0,record=true,random=Math.random,
         continue;
       }
       if(d<R+s.r){
+        if(DIRECT.has(s.kind))return strikeBot(s,b);
         if(!rolls)return explodeShot(s);
         const nx=dx/d,ny=dy/d,vn=s.vx*nx+s.vy*ny;
         s.x=b.x+nx*(R+s.r);s.y=b.y+ny*(R+s.r);
@@ -261,6 +405,7 @@ function simulate(world,actions,{strike=0,rise=0,record=true,random=Math.random,
     if(s.kind!=='drill'){
       const hit=touch(s,s.r);
       if(hit){
+        if(DIRECT.has(s.kind)){s.gone=true;emit('bounce',{x:round(s.x),y:round(s.y)});return}
         if(!bounces)return explodeShot(s);
         const e=s.kind==='bouncer'?.8:.36;
         if(hit.vn<-45||s.kind==='bouncer'){
@@ -281,7 +426,7 @@ function simulate(world,actions,{strike=0,rise=0,record=true,random=Math.random,
     w.left-=DT;
     for(const b of alive()){
       const dx=w.x-b.x,dy=w.y-b.y,d=Math.hypot(dx,dy);
-      if(d>w.weapon.pull+R||d<6)continue;
+      if(d>w.weapon.pull+R||d<6||b.ghost||b.anchor)continue;
       const force=2100*(1-.5*d/w.weapon.pull)/b.mass*DT;
       b.vx+=dx/d*force;b.vy+=dy/d*force;b.vx*=.985;b.vy*=.985;
       b.rest=false;b.still=0;
@@ -295,7 +440,7 @@ function simulate(world,actions,{strike=0,rise=0,record=true,random=Math.random,
       world.pickups=world.pickups.filter(p=>{
         if(Math.hypot(p.x-b.x,p.y-b.y)>R+20)return true;
         if(p.kind==='health')b.hp=Math.min(b.maxHp,b.hp+40);
-        else if(p.kind==='cooldown')for(const k of Object.keys(b.cd))b.cd[k]=0;
+        else if(p.kind==='cooldown'){for(const k of Object.keys(b.cd))b.cd[k]=0;if(BOTS[b.bot].weapons.includes('revolver'))b.ammo=WEAPONS.revolver.ammo}
         else if(p.kind==='poison')b.fx.poisonVial=1;
         else if(p.kind==='ice')b.fx.iceVial=1;
         else b.fx[p.kind]=3;
@@ -308,6 +453,8 @@ function simulate(world,actions,{strike=0,rise=0,record=true,random=Math.random,
 
   function advance(){
     if(!launched&&t>=LAUNCH-1e-9)launch();
+    const due=queue.filter(q=>t>=q.at-1e-9);
+    if(due.length){queue=queue.filter(q=>!due.includes(q));for(const q of due)q.run()}
     for(const b of bots)if(!b.dead)moveBot(b);
     collideBots();
     falling=falling.filter(f=>{
@@ -329,14 +476,14 @@ function simulate(world,actions,{strike=0,rise=0,record=true,random=Math.random,
     step++;t=step*DT;
   }
 
-  const busy=()=>!launched||shots.length||falling.length||wells.length||bots.some(b=>!b.dead&&(b.dying||!b.rest));
+  const busy=()=>!launched||shots.length||queue.length||falling.length||wells.length||bots.some(b=>!b.dead&&(b.dying||!b.rest));
   function settle(minimum=0){
     const start=t;
     while((busy()||t-start<minimum)&&t-start<PHASE_LIMIT)advance();
     if(busy()){
       // Vangnet: rond resterende ontploffingen af en zet bots stil.
       for(const s of shots)s.gone=true;
-      shots=[];falling=[];wells=[];
+      shots=[];falling=[];wells=[];queue=[];
       for(const b of alive()){
         if(b.dying)kill(b,'boom');
         b.vx=b.vy=0;b.rest=true;

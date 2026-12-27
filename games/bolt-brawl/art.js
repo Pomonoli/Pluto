@@ -1,9 +1,11 @@
 // Alle beelden van Bolt Brawl worden hier als vectoren getekend; er zijn geen losse sprites.
+import {MORE_BOTS,MORE_SHOTS,MORE_ICONS,demoExtra} from './bestiary.js?v=1';
+
 export const COLORS=['#3ea6ff','#ff5d52','#ffc83d','#53d882'];
 export const INK='#14161f';
 const TAU=Math.PI*2;
 
-let tint=null; // Kleur van de omlijningspas; null tekent de bot zelf.
+export let tint=null; // Kleur van de omlijningspas; null tekent de bot zelf.
 
 function finish(c,fill,line=2){
   c.lineJoin=c.lineCap='round';
@@ -162,7 +164,7 @@ const PAINT={
 let studio=null;
 const REACH=70;
 export function drawBot(c,key,{x=0,y=0,scale=1,angle=0,color=COLORS[0],face='idle',t=0,turn=0,recoil=0,outline=null,alpha=1,tilt=0,squash=0,wear=0,light=null}={}){
-  const paint=PAINT[key];if(!paint)return;
+  const paint=PAINT[key]||MORE_BOTS[key];if(!paint)return;
   const flip=Math.cos(angle)<0,aim=flip?Math.PI-angle:angle;
   const o={aim,color,face,t,turn:flip?-turn:turn,recoil};
   c.save();c.translate(x,y);c.rotate(tilt);c.scale(scale,scale);
@@ -220,9 +222,10 @@ function flame(c,x,size,t){
 }
 export function drawShot(c,kind,x,y,angle,t=0,scale=1){
   c.save();c.translate(x,y);c.scale(scale,scale);
-  const rolling=['pointer','grenade','bouncer','well'].includes(kind);
+  const rolling=['pointer','grenade','bouncer','well','rune','gas','star'].includes(kind);
   c.rotate(rolling?t*7*(Math.cos(angle)<0?-1:1):angle);
-  if(kind==='missile'||kind==='rocket'){flame(c,-14,10,t);rocket(c,33,11,['#a9ce5a','#4d6d23'],'#ffd13b')}
+  if(MORE_SHOTS[kind]){if(!rolling&&Math.cos(angle)<0)c.scale(1,-1);MORE_SHOTS[kind](c,t)}
+  else if(kind==='missile'||kind==='rocket'){flame(c,-14,10,t);rocket(c,33,11,['#a9ce5a','#4d6d23'],'#ffd13b')}
   else if(kind==='cluster'){flame(c,-19,14,t);rocket(c,43,16,['#b9db63','#4a6b20'],'#ff5b34')}
   else if(kind==='clusterlet'){flame(c,-10,7,t);rocket(c,23,8,['#a9ce5a','#4d6d23'],'#ff5b34')}
   else if(kind==='drill'){
@@ -263,7 +266,8 @@ export function drawShield(c,x,y,angle,t=0,alpha=1){
 // ---- Wapeniconen (48×48, oorsprong in het midden) ----
 export function drawIcon(c,key,t=0){
   c.save();
-  if(key==='jump'||key==='bouncejump'){
+  if(MORE_ICONS[key])MORE_ICONS[key](c,t);
+  else if(key==='jump'||key==='bouncejump'){
     c.lineCap=c.lineJoin='round';
     c.beginPath();c.ellipse(-5,15,13,4.5,0,0,TAU);c.strokeStyle=INK;c.lineWidth=6;c.stroke();c.strokeStyle='#ffc62f';c.lineWidth=3;c.stroke();
     if(key==='jump'){c.beginPath();c.moveTo(-9,13);c.quadraticCurveTo(-9,-8,5,-8);c.lineTo(5,-16);c.lineTo(20,-3);c.lineTo(5,9);c.lineTo(5,2);c.quadraticCurveTo(-1,2,-2,13);c.closePath();finish(c,shade(c,-16,13,'#ffe57a','#f2a516'))}
@@ -291,7 +295,7 @@ function star(c,outer,inner,n,fill){
 
 export function drawPickup(c,kind,x,y,t=0,scale=1){
   c.save();c.translate(x,y+Math.sin(t*2.6+x)*2.5);c.scale(scale,scale);
-  const color={health:'#ff6262',cooldown:'#5fe9ff',damage:'#ffb03a',armor:'#5a9bff',poison:'#8ef03c',ice:'#7fd4ff'}[kind];
+  const color={health:'#ff6262',cooldown:'#5fe9ff',damage:'#ffb03a',armor:'#5a9bff',poison:'#8ef03c',ice:'#7fd4ff',rooted:'#e0a04a'}[kind];
   glow(c,0,0,42,color,.5+.15*Math.sin(t*4));
   let g=c.createRadialGradient(-7,-9,3,0,0,25);g.addColorStop(0,'#ffffff50');g.addColorStop(.6,color+'26');g.addColorStop(1,color+'a0');
   c.fillStyle=g;c.beginPath();c.arc(0,0,25,0,TAU);c.fill();c.strokeStyle='#ffffffc0';c.lineWidth=1.8;c.stroke();
@@ -300,6 +304,7 @@ export function drawPickup(c,kind,x,y,t=0,scale=1){
   else if(kind==='cooldown'){box(c,-14,-9,28,21,4,shade(c,-9,12,'#4d5464','#22252e'));box(c,-9,-13,18,5,2,'#5fe9ff',1.6);c.strokeStyle='#7df1ff';c.lineWidth=2.2;c.beginPath();for(let i=0;i<3;i++){const a=i*Math.PI/3;c.moveTo(-Math.cos(a)*7,2-Math.sin(a)*7);c.lineTo(Math.cos(a)*7,2+Math.sin(a)*7)}c.stroke()}
   else if(kind==='damage'){c.rotate(-.25);for(const dx of [-8,0,8])box(c,dx-4,-13,8,25,3,shade(c,-13,12,'#ff6f55','#a71d14'),1.8);box(c,-13,-5,26,9,2,'#ffd13b',1.8);c.strokeStyle=INK;c.lineWidth=1.8;c.beginPath();c.moveTo(0,-13);c.quadraticCurveTo(3,-20,10,-18);c.stroke();disc(c,11,-18,2.6,'#ffe88a',0)}
   else if(kind==='armor'){poly(c,[0,-15,14,-10,13,4,0,15,-13,4,-14,-10],shade(c,-15,15,'#b9c2d3','#5b6375'));poly(c,[0,-10,9,-6,8,3,0,10,-8,3,-9,-6],shade(c,-10,10,'#5fb1ff','#1c4fc4'),1.4);c.strokeStyle='#fff';c.lineWidth=2.6;c.beginPath();c.moveTo(-4,0);c.lineTo(0,-4);c.lineTo(4,0);c.moveTo(0,-4);c.lineTo(0,5);c.stroke()}
+  else if(kind==='rooted'){c.strokeStyle=INK;c.lineWidth=8;c.beginPath();c.ellipse(0,-2,13,9,-.3,0,TAU);c.moveTo(8,5);c.quadraticCurveTo(4,14,-10,15);c.stroke();c.strokeStyle='#e0a04a';c.lineWidth=4;c.stroke()}
   else{c.rotate(-.5);box(c,-15,-7.5,30,15,4,shade(c,-7,7,color,kind==='ice'?'#1a63bd':'#2f7d10'));box(c,-18,-8.5,7,17,2,'#2b2e38',1.6);box(c,11,-8.5,7,17,2,'#2b2e38',1.6);
     c.strokeStyle=c.fillStyle='#0c1420';c.lineWidth=2;if(kind==='ice'){c.beginPath();for(let i=0;i<3;i++){const a=i*Math.PI/3;c.moveTo(-Math.cos(a)*5,-Math.sin(a)*5);c.lineTo(Math.cos(a)*5,Math.sin(a)*5)}c.stroke()}else{c.beginPath();c.arc(0,-1,4.4,0,TAU);c.fill();c.fillRect(-2.6,1,5.2,4)}}
   c.restore();
@@ -350,6 +355,8 @@ export function drawDemo(c,weapon,bot,color,t){
       foeAt={x:mix(them.x,226,pull),y:them.y-Math.sin(pull*Math.PI)*6};if(pull>=1)boom(212,floor-12,38,p.after-.9);hurt=pull>.95&&p.after<1.6;
     }else{boom(p.x,p.y,weapon==='grenade'?52:weapon==='bouncer'?40:32,p.after);hurt=p.after<.8}
   }
+  const extra=demoExtra({c,weapon,bot,color,T,clock,me,them,S,floor,ground,follow,dots,boom,mix,foe,foeColor});
+  if(extra){if(extra.done)return;({meAt=me,foeAt=them,angle=angle,hurt=false}=extra)}
   if(weapon==='shield'){
     angle=-.12;const parts=[[them.x-24,them.y-16,me.x+50,me.y-9,0,.8],[me.x+50,me.y-9,them.x-14,them.y-4,16,.8]];dots(parts);
     if(clock>0){const p=follow(parts,clock);if(!p.done)drawShot(c,'missile',p.x,p.y,p.a,T,.75);else{boom(p.x,p.y,32,p.after);hurt=p.after<.8}}
@@ -364,4 +371,4 @@ export function drawDemo(c,weapon,bot,color,t){
   if(weapon==='shield')drawShield(c,me.x,me.y,-.12,t,.95),c.globalAlpha=1;
   drawBot(c,foe,{x:foeAt.x,y:foeAt.y,scale:S,angle:Math.PI,color:foeColor,outline:'#ff3b3b',t,face:hurt?'hurt':'idle'});
 }
-export {glow,star,shade,box};
+export {glow,star,shade,box,poly,disc,barrel,wheel,screen,seam,rivets,rocket,flame,finish};

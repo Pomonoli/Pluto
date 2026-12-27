@@ -202,3 +202,104 @@ test('vallen de laatste bots samen uit, dan is het gelijkspel; anders telt de vo
   assert.deepEqual(results.map(r=>r.placement),[1,1,3]);
   assert.ok(results.every(r=>r.draw&&!r.won));
 });
+
+const best=(bots,action,options)=>{const r=run(bots,{a:action},options);return{...r,lost:id=>r.get(id).maxHp-r.get(id).hp}};
+const pair=(key,distance,extra)=>[bot('a',key,500,extra),bot('b','pixel',500+distance)];
+
+test('elke bot heeft een tekening en elk wapen een icoon en een demo',async()=>{
+  const {readFileSync}=require('node:fs');
+  const art=['art','bestiary'].map(f=>readFileSync(`${__dirname}/../games/bolt-brawl/${f}.js`,'utf8')).join('\n');
+  for(const key of Object.keys(BOTS))assert.match(art,new RegExp(`^  ${key}\\(c,o\\)`,'m'),key);
+  for(const key of Object.values(BOTS).flatMap(b=>b.weapons))assert.match(art,new RegExp(`\\b${key}\\(c|'${key}'`),key);
+});
+
+test('stralen gaan door muren en schilden, een raket niet',()=>{
+  const wall={...FLAT,platforms:[...FLAT.platforms,[640,300,40,300]]};
+  for(const [key,weapon] of [['donder','bolt'],['wachter','arc']]){
+    const bots=[bot('a',key,500),bot('b','rakker',850)];
+    const r=run(bots,{a:{weapon,angle:0,power:.2},b:{weapon:'shield',angle:Math.PI,power:1}},{},{map:wall});
+    assert.equal(r.get('b').maxHp-r.get('b').hp,WEAPONS[weapon].damage);
+  }
+  const r=run(pair('donder',350),{a:{weapon:'missile',angle:0,power:1}},{},{map:wall});
+  assert.equal(r.get('b').hp,r.get('b').maxHp);
+});
+
+test('aanvallen van dichtbij sparen de aanvaller en hebben een beperkt bereik',()=>{
+  for(const [key,weapon] of [['tyran','tail'],['sheriff','whip'],['leeuw','roar']]){
+    const near=best(pair(key,100),{weapon,angle:0,power:1}),far=best(pair(key,420),{weapon,angle:0,power:1});
+    assert.ok(near.lost('b')>0,weapon);assert.equal(near.lost('a'),0);assert.equal(far.lost('b'),0);
+  }
+});
+
+test('Koningsbrul duwt een lichte bot verder weg dan een zware',()=>{
+  const shove=key=>run([bot('a','leeuw',500),bot('b',key,600)],{a:{weapon:'roar',angle:0,power:1}}).get('b').x;
+  assert.ok(shove('schaar')>shove('bunker')+20&&shove('bunker')>610);
+});
+
+test('de lasso blokkeert één beurt lang elke sprong',()=>{
+  const g=battle(['sheriff','haai']);
+  const [a,b]=g.players;Object.assign(b,{x:a.x+90,y:a.y});
+  lock(g,'p0',{weapon:'whip',angle:0,power:1});lock(g,'p1',{angle:-1.5,power:1});
+  engine.finishTurn(g);
+  assert.equal(b.fx.rooted,1);
+  for(const weapon of ['jump','whirl'])assert.throws(()=>lock(g,'p1',{weapon}),/zit vast/);
+  engine.resolve(g);engine.finishTurn(g);
+  assert.ok(!b.fx.rooted);lock(g,'p1',{weapon:'jump'});
+});
+
+test('de revolver schiet zijn magazijn leeg en laadt één kogel per beurt bij',()=>{
+  const g=battle(['sheriff','bunker']),p=g.players[0],shots=()=>g.replay.tracks.filter(t=>t.kind==='bullet').length;
+  assert.equal(p.ammo,3);
+  engine.resolve(g);engine.finishTurn(g);assert.equal(p.ammo,4);
+  lock(g,'p0',{weapon:'revolver',angle:-1.2,power:1});engine.resolve(g);assert.equal(shots(),4);
+  engine.finishTurn(g);assert.equal(p.ammo,1);
+  p.ammo=6;engine.resolve(g);engine.finishTurn(g);assert.equal(p.ammo,6);
+});
+
+test('Flitssterren verplaatst de bot, nooit in een muur of het water',()=>{
+  for(let i=0;i<24;i++)for(const map of MAPS){
+    const [x,y]=map.spawns[0],start=bot('a','schim',x,{y:y-BOT_RADIUS});
+    const r=run([start],{a:{weapon:'blink',angle:i*Math.PI/12,power:1}},{},{map});
+    const e=r.events.find(q=>q.e==='blink');
+    assert.ok(e.tx>=0&&e.tx<=1280&&e.ty<WATER);
+    for(const [px,py,w,h] of map.platforms)assert.ok(!(e.tx>px+2&&e.tx<px+w-2&&e.ty>py+2&&e.ty<py+h-2),`${map.name} ${i}`);
+  }
+});
+
+test('Gifgas doet meerdere keren schade en stopt vanzelf',()=>{
+  const r=run([bot('a','schim',300),bot('b','bunker',1200)],{a:{weapon:'gas',angle:-.75,power:.62}});
+  const cloud=r.events.find(e=>e.e==='gas');assert.ok(cloud);
+  const inside=run([bot('a','schim',300),bot('b','bunker',cloud.x+60)],{a:{weapon:'gas',angle:-.75,power:.62}});
+  assert.ok(inside.events.filter(e=>e.e==='hurt'&&e.id==='b').length>=3);
+});
+
+test('Schemervlucht maakt onraakbaar, maar niet tegen water',()=>{
+  const flee={weapon:'escape',angle:-Math.PI/2,power:.2},hit={weapon:'missile',angle:Math.PI,power:1};
+  const r=run([bot('a','vlerk',500),bot('b','pixel',650)],{a:flee,b:hit});
+  assert.equal(r.get('a').hp,r.get('a').maxHp);
+  const gap={...FLAT,platforms:[[400,600,200,120]]};
+  const wet=run([bot('a','vlerk',560)],{a:{...flee,angle:-.8,power:1}},{},{map:gap});
+  assert.equal(wet.get('a').dead,true);
+});
+
+test('Bloedzoekers genezen de schutter, nooit boven zijn maximum',()=>{
+  const shoot={weapon:'bats',angle:0,power:1};
+  const r=best(pair('vlerk',250,{hp:60}),shoot);
+  assert.ok(r.lost('b')>=12);assert.ok(r.get('a').hp>60&&r.get('a').hp<=60+r.lost('b'));
+  assert.equal(best(pair('vlerk',250),shoot).get('a').hp,BOTS.vlerk.hp);
+});
+
+test('aanvalssprongen slaan toe bij de landing; Stormbal blijft daarna staan',()=>{
+  for(const [key,weapon] of [['tyran','stomp'],['haai','whirl'],['wachter','slam']]){
+    const r=run([bot('a',key,500),bot('b','pixel',600)],{a:{weapon,angle:-Math.PI/2,power:.6}});
+    const crash=r.events.find(e=>e.e==='crash'),hurt=r.events.find(e=>e.e==='hurt'&&e.id==='b');
+    assert.ok(crash&&hurt&&hurt.t>=crash.t,weapon);assert.equal(r.get('a').hp,r.get('a').maxHp);
+    if(weapon==='slam')assert.ok(Math.abs(r.get('a').x-crash.x)<8);
+  }
+});
+
+test('Bliksemrunen roepen drie bliksems op waar ze stilliggen',()=>{
+  const r=run([bot('a','donder',300)],{a:{weapon:'runes',angle:-.8,power:.6}});
+  const bolts=r.events.filter(e=>e.e==='bolt');
+  assert.equal(bolts.length,3);assert.equal(new Set(bolts.map(e=>e.x)).size,3);
+});

@@ -1,5 +1,5 @@
 // Decor van Bolt Brawl: achtergrond, platformen, vloeistof en sfeerdeeltjes.
-import {INK,glow,shade,box} from './art.js?v=2';
+import {INK,glow,shade,box} from './art.js?v=3';
 
 const TAU=Math.PI*2;
 export const LIQUID={jungle:['#4fe0cf','#07465c'],ice:['#63b8f2','#0a2558'],lava:['#ffc23d','#b01c04'],neon:['#d45cff','#2c0a66']};
