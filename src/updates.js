@@ -995,6 +995,18 @@ const RELEASES = [
     version:'1.47.0',
     features:['Stem in Prism Beasts op een van tien arena’s. Bekijk alle teams tijdens de draft, inspecteer grijze monsters en kies direct met Random per element of uit de minst gekozen kleuren.'],
     improvements:['De arenakaart toont de resterende ijsbescherming en de beschikbaarheid van de gratis wissel.']
+  },
+  {
+    version:"1.47.1",
+    improvements:[
+      "Bolt Brawl ziet er mooier uit en alles heeft meer weerstand: bots en projectielen remmen in de lucht, landen zonder na te stuiteren en vliegen minder ver weg na een ontploffing."
+    ]
+  },
+  {
+    version:"1.48.0",
+    features:[
+      "Acht nieuwe bots in Bolt Brawl: Tyran, Donder, Sheriff, Schim, Haai, Wachter, Leeuw en Vlerk, elk met twee eigen speciale wapens."
+    ]
   }
 ];
 
