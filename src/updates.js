@@ -1007,6 +1007,15 @@ const RELEASES = [
     features:[
       "Acht nieuwe bots in Bolt Brawl: Tyran, Donder, Sheriff, Schim, Haai, Wachter, Leeuw en Vlerk, elk met twee eigen speciale wapens."
     ]
+  },
+  {
+    version:"1.49.0",
+    games:[
+      "Bankroll"
+    ],
+    features:[
+      "In Bankroll koop je wereldsteden, bouw je op volledige kleurgroepen, ruil je met andere spelers en bied je live mee op veilingen."
+    ]
   }
 ];
 

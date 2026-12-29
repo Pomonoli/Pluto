@@ -1,0 +1,15 @@
+{
+  "key": "bankroll",
+  "name": "Bankroll",
+  "category": "classic",
+  "description": "Koop wereldsteden, bouw en veil tot je als eerste het doelvermogen haalt.",
+  "version": "1",
+  "icon": "🏦",
+  "badge": "2-4",
+  "actionLabel": "Nieuw spel",
+  "minPlayers": 2,
+  "maxPlayers": 4,
+  "supportsNpc": true,
+  "realtime": false,
+  "solo": false
+}
