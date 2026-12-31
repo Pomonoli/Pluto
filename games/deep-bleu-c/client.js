@@ -237,6 +237,7 @@ function renderStage(you, worldData, others, harbors, dayPhase, npcs = []) {
   const stage = E('div', 'dbc-stage');
   stage.append(renderMapWrap(you, worldData, camX, camY, others, harbors, dayPhase, viewport, npcs));
   if (activePanel !== 'map') stage.append(renderPanelSheet(you, others, harbors));
+  else sheetWasOpen = false;
   return stage;
 }
 
@@ -328,13 +329,29 @@ function renderIconButton(b) {
 let sheetOverlay = null;
 let sheetInner = null;
 let sheetInnerPanel = null;
+let sheetWasOpen = false;
 
 function renderPanelSheet(you, others, harbors) {
+  const isOpening = !sheetWasOpen;
+  sheetWasOpen = true;
   if (!sheetOverlay) {
     sheetOverlay = E('div', 'dbc-sheet-overlay');
     sheetOverlay.onclick = (event) => {
       if (event.target === sheetOverlay) { activePanel = 'map'; renderGame(state.room); }
     };
+  }
+  // Alleen bij het echt openen (niet bij elke achterliggende serverupdate
+  // terwijl het paneel al open staat) een korte in-schuifanimatie spelen —
+  // anders "springt" een open paneel bij elke tick opnieuw open.
+  if (isOpening) {
+    sheetOverlay.classList.add('dbc-sheet-entering');
+    // Eén rAF is niet genoeg: de klasse zou dan verwijderd worden vóór de
+    // browser de "entering"-staat ooit heeft geschilderd, waardoor er niets
+    // te zien valt van de overgang. Wacht op een tweede frame zodat de
+    // beginstaat eerst echt gerenderd is.
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => sheetOverlay.classList.remove('dbc-sheet-entering'));
+    });
   }
   const usesV6Sheet = ['boat', 'inventaris', 'monument', 'world-map', 'npc'].includes(activePanel);
   const sheetClass = `dbc-sheet dbc-sheet-${activePanel}${usesV6Sheet ? ' dbc-sheet-v6' : ''}`;
@@ -625,25 +642,44 @@ function appendHeadgear(g, kind, { hood, accent }) {
 function appendAnglerFigure(g, { accent = 'var(--accent)', skin = '#e8b98a', hood = '#2e5c4a', boots = '#3c2f22', tool = null, headgear = null, ghost = false } = {}) {
   if (ghost) g.classList.add('dbc-angler-ghost');
   g.append(svgEl('ellipse', { cx: 0, cy: 10, rx: 9, ry: 3, class: 'dbc-angler-shadow' }));
+  // De figuur zelf krijgt dezelfde "optil"-schaduw als bomen/heuvels, zodat
+  // personages met evenveel reliëf ogen als het terrein eromheen i.p.v. als
+  // platte stickers erbovenop te liggen.
+  const relief = svgEl('g', { filter: 'url(#dbc-relief-lift)' });
   // cape, achter de tuniek, waaiert uit naar de rugzijde
-  g.append(svgEl('path', { d: 'M -6 -8 Q -15 -1 -10 9 Q -6 6 -4 -2 Z', class: 'dbc-angler-cape' }));
+  relief.append(svgEl('path', { d: 'M -6 -8 Q -15 -1 -10 9 Q -6 6 -4 -2 Z', class: 'dbc-angler-cape' }));
+  relief.append(svgEl('path', { d: 'M -6 -8 Q -12 -1 -9 6 Q -6 4.4 -5 -2 Z', class: 'dbc-angler-cape-shade' }));
   // laarzen
-  g.append(svgEl('rect', { x: -4.2, y: 2, width: 3.6, height: 7.5, rx: 1.6, fill: boots }));
-  g.append(svgEl('rect', { x: 0.6, y: 2, width: 3.6, height: 7.5, rx: 1.6, fill: boots }));
+  relief.append(svgEl('rect', { x: -4.2, y: 2, width: 3.6, height: 7.5, rx: 1.6, fill: boots }));
+  relief.append(svgEl('rect', { x: 0.6, y: 2, width: 3.6, height: 7.5, rx: 1.6, fill: boots }));
+  relief.append(svgEl('rect', { x: -3.3, y: 2.6, width: 1.2, height: 6.3, rx: 0.6, class: 'dbc-angler-boot-light' }));
+  relief.append(svgEl('rect', { x: 1.6, y: 2.6, width: 1.2, height: 6.3, rx: 0.6, class: 'dbc-angler-boot-light' }));
   // achterste arm
-  g.append(svgEl('path', { d: 'M -5 -6 Q -9 -3 -8 2', fill: 'none', stroke: skin, 'stroke-width': 3, 'stroke-linecap': 'round' }));
-  // tuniek, per speler gekleurd via accent
-  g.append(svgEl('path', { d: 'M -7 -9 Q 0 -12 7 -9 L 6 2 Q 0 6 -6 2 Z', fill: accent, stroke: '#fff', 'stroke-width': 1.1 }));
-  g.append(svgEl('rect', { x: -6, y: 0, width: 12, height: 2.4, rx: 1, class: 'dbc-angler-belt' }));
+  relief.append(svgEl('path', { d: 'M -5 -6 Q -9 -3 -8 2', fill: 'none', stroke: skin, 'stroke-width': 3, 'stroke-linecap': 'round' }));
+  // tuniek, per speler gekleurd via accent, met een zachte highlight/schaduw
+  // overlay (i.p.v. een platte vlakke kleur) voor wat meer volume.
+  relief.append(svgEl('path', { d: 'M -7 -9 Q 0 -12 7 -9 L 6 2 Q 0 6 -6 2 Z', fill: accent, stroke: '#fff', 'stroke-width': 1.1 }));
+  relief.append(svgEl('ellipse', { cx: -2.6, cy: -7.6, rx: 3.6, ry: 5.2, class: 'dbc-angler-tunic-light' }));
+  relief.append(svgEl('ellipse', { cx: 3, cy: -0.4, rx: 3.6, ry: 5.6, class: 'dbc-angler-tunic-shade' }));
+  relief.append(svgEl('rect', { x: -6, y: 0, width: 12, height: 2.4, rx: 1, class: 'dbc-angler-belt' }));
   if (tool) {
-    g.append(svgEl('path', { d: 'M 5 -5 Q 10 -6 12 -3', fill: 'none', stroke: skin, 'stroke-width': 3, 'stroke-linecap': 'round' }));
-    appendTool(g, tool);
+    relief.append(svgEl('path', { d: 'M 5 -5 Q 10 -6 12 -3', fill: 'none', stroke: skin, 'stroke-width': 3, 'stroke-linecap': 'round' }));
+    appendTool(relief, tool);
   } else {
-    g.append(svgEl('path', { d: 'M 5 -6 Q 9 -3 8 2', fill: 'none', stroke: skin, 'stroke-width': 3, 'stroke-linecap': 'round' }));
+    relief.append(svgEl('path', { d: 'M 5 -6 Q 9 -3 8 2', fill: 'none', stroke: skin, 'stroke-width': 3, 'stroke-linecap': 'round' }));
   }
-  g.append(svgEl('circle', { cx: 0, cy: -13, r: 5.5, fill: skin, stroke: '#0d1117', 'stroke-width': 0.6 }));
-  appendHeadgear(g, headgear, { hood, accent });
-  g.append(svgEl('circle', { cx: 0, cy: -15.5, r: 1.3, fill: '#fff' }));
+  relief.append(svgEl('circle', { cx: 0, cy: -13, r: 5.5, fill: skin, stroke: '#2B241C', 'stroke-width': 0.6 }));
+  relief.append(svgEl('ellipse', { cx: 0.3, cy: -9.2, rx: 3.3, ry: 1.5, class: 'dbc-angler-face-shade' }));
+  // gezicht: twee ogen, blosjes en een klein glimlachje i.p.v. een blanco
+  // gezicht — blijft piepklein en chibi-achtig, geen realistische details.
+  relief.append(svgEl('ellipse', { cx: -2.7, cy: -11.1, rx: 1.1, ry: 0.7, class: 'dbc-angler-blush' }));
+  relief.append(svgEl('ellipse', { cx: 2.7, cy: -11.1, rx: 1.1, ry: 0.7, class: 'dbc-angler-blush' }));
+  relief.append(svgEl('circle', { cx: -2, cy: -13.6, r: 0.7, class: 'dbc-angler-eye' }));
+  relief.append(svgEl('circle', { cx: 2, cy: -13.6, r: 0.7, class: 'dbc-angler-eye' }));
+  relief.append(svgEl('path', { d: 'M -1.5 -10.8 Q 0 -9.7 1.5 -10.8', class: 'dbc-angler-mouth' }));
+  appendHeadgear(relief, headgear, { hood, accent });
+  relief.append(svgEl('ellipse', { cx: -2.2, cy: -15.7, rx: 1.9, ry: 1.3, transform: 'rotate(-18 -2.2 -15.7)', class: 'dbc-angler-face-light' }));
+  g.append(relief);
 }
 
 function toolFor(fishingPhase, gatheringKind, inCombat) {
@@ -757,13 +793,17 @@ function buildTileDefs(bounds) {
   peakGrad.append(svgEl('stop', { offset: '100%', 'stop-color': '#5D6461' }));
   defs.append(peakGrad);
 
-  // Zachte "optil"-schaduw voor reliëfdecors (bomen, heuvels, pieken): tilt
-  // de vorm visueel los van zijn grondschaduw-ellips voor een sterker
-  // hoogte/dieptegevoel, zonder een echte 3D-camera te gebruiken.
+  // Zachte "optil"-schaduw voor reliëfdecors (bomen, heuvels, pieken,
+  // personages): tilt de vorm visueel los van zijn grondschaduw-ellips voor
+  // een sterker hoogte/dieptegevoel, zonder een echte 3D-camera te gebruiken.
+  defs.append(reliefLiftFilterDef());
+  return defs;
+}
+
+function reliefLiftFilterDef() {
   const lift = svgEl('filter', { id: 'dbc-relief-lift', x: '-60%', y: '-80%', width: '220%', height: '260%' });
   lift.append(svgEl('feDropShadow', { dx: '0', dy: '1.6', stdDeviation: '1.1', 'flood-color': '#1C2B22', 'flood-opacity': '0.32' }));
-  defs.append(lift);
-  return defs;
+  return lift;
 }
 
 // Kleine, chibi-achtige natuurdecors — geïnspireerd op de blokkige, ronde
@@ -2067,6 +2107,9 @@ function renderTradeList(you) {
 // in de Winkel (koopkaart) als op de Hero-pagina (huidige/eigen skins).
 function renderSkinAvatar(palette, size = 48) {
   const svg = svgEl('svg', { viewBox: '-20 -34 40 50', width: size, height: Math.round(size * 1.25), class: 'dbc-skin-avatar' });
+  const defs = svgEl('defs');
+  defs.append(reliefLiftFilterDef());
+  svg.append(defs);
   const g = svgEl('g', { transform: 'translate(0,3)' });
   appendAnglerFigure(g, palette || {});
   svg.append(g);

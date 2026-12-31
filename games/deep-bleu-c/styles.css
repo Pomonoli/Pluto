@@ -93,9 +93,21 @@
 .dbc-wildlife-shadow{fill:rgba(23,65,79,.25)}
 .dbc-angler-shadow{fill:rgba(23,65,79,.3)}
 .dbc-angler-cape{fill:var(--dbc-sea-deep);opacity:.92}
+.dbc-angler-cape-shade{fill:#17414F;opacity:.35;pointer-events:none}
 .dbc-angler-belt{fill:var(--dbc-ink)}
 .dbc-angler-hood-trim{fill:var(--dbc-ember-lit)}
 .dbc-angler-ghost{opacity:.72;filter:drop-shadow(0 0 4px rgba(94,214,150,.65))}
+/* Zachte volume-overlays i.p.v. vlakke kleurvlakken: een lichte highlight
+   linksboven en een gedempte schaduw rechtsonder op tuniek, laarzen en
+   gezicht, zodat personages net als het terrein rondom wat reliëf krijgen. */
+.dbc-angler-tunic-light{fill:#fff;opacity:.2;pointer-events:none}
+.dbc-angler-tunic-shade{fill:#000;opacity:.16;pointer-events:none}
+.dbc-angler-boot-light{fill:#fff;opacity:.22;pointer-events:none}
+.dbc-angler-face-shade{fill:#000;opacity:.1;pointer-events:none}
+.dbc-angler-face-light{fill:#fff;opacity:.5;pointer-events:none}
+.dbc-angler-blush{fill:#D97A5C;opacity:.4;pointer-events:none}
+.dbc-angler-eye{fill:#2B241C}
+.dbc-angler-mouth{fill:none;stroke:#2B241C;stroke-width:.7;stroke-linecap:round}
 .dbc-npc{cursor:pointer}
 .dbc-npc-marker{font-size:9px;pointer-events:none;opacity:.85}
 .dbc-npc-label{font-size:8.5px}
@@ -222,13 +234,19 @@
 .dbc-loading,.dbc-hint{padding:14px;text-align:center;color:var(--muted);background:var(--panel);border:1px solid var(--border);border-radius:6px}
 
 /* ============ PANEEL-SHEET (schuift over de kaart) ============ */
-.dbc-sheet-overlay{position:absolute;inset:0;z-index:6;display:flex;align-items:flex-end;background:rgba(36,51,44,.4)}
+.dbc-sheet-overlay{
+  position:absolute;inset:0;z-index:6;display:flex;align-items:flex-end;background:rgba(36,51,44,.4);
+  transition:background-color .22s ease;
+}
+.dbc-sheet-overlay.dbc-sheet-entering{background-color:rgba(36,51,44,0)}
 .dbc-sheet{
   width:100%;max-height:88%;overflow-y:auto;overscroll-behavior:contain;
   background:var(--dbc-birch);border-radius:10px 10px 0 0;border:1.5px solid var(--dbc-ink);border-bottom:none;
   box-shadow:0 -8px 22px rgba(36,51,44,.25);padding:6px 16px 20px;display:flex;flex-direction:column;gap:12px;
-  color:var(--dbc-ink);
+  color:var(--dbc-ink);transition:transform .24s cubic-bezier(.22,.85,.32,1),opacity .2s ease;
 }
+.dbc-sheet-overlay.dbc-sheet-entering .dbc-sheet{transform:translateY(22px);opacity:0}
+@media(prefers-reduced-motion:reduce){.dbc-sheet-overlay,.dbc-sheet{transition:none}}
 .dbc-sheet-header{position:sticky;top:0;display:flex;justify-content:center;align-items:center;padding:8px 0 2px;background:var(--dbc-birch);z-index:1}
 .dbc-sheet-handle{width:40px;height:5px;border-radius:3px;background:var(--dbc-rule)}
 .dbc-sheet-mobile-title{display:none}
