@@ -1327,7 +1327,10 @@ function renderCombatPanel(combat) {
   bars.append(combatBarRow('Jij', combat.youHealth, combat.youMaxHealth, 'you'));
   bars.append(combatBarRow(combat.name, combat.enemyHp, combat.enemyMaxHp, 'enemy'));
   panel.append(bars);
-  panel.append(E('div', 'dbc-combat-log', combat.log[0] || 'Kies je actie...'));
+  const log = E('div', 'dbc-combat-log');
+  const lines = combat.log.length ? combat.log : ['Kies je actie...'];
+  lines.forEach((line, i) => log.append(E('div', `dbc-combat-log-line${i === 0 ? ' latest' : ''}`, line)));
+  panel.append(log);
   const actions = E('div', 'dbc-combat-actions');
   const attack = E('button', 'primary', '⚔️ Aanvallen');
   attack.onclick = () => action('huntAction', { choice: 'attack' });
@@ -1874,23 +1877,27 @@ function renderShopSection(you) {
 }
 
 
-// Vaardigheden-tabel op de Hero-pagina, boven de ranglijst: vijf kolommen
-// (naam, niveau, verduidelijking, progressiebalk, xp) i.p.v. de vroegere
-// aparte kaarten-grid, zodat alle zes vaardigheden compact naast elkaar
-// vergelijkbaar zijn.
+// Vaardigheden-tabel op de Hero-pagina, boven de ranglijst: vier kolommen
+// (naam + verduidelijking samen, niveau, progressiebalk, xp) i.p.v. de
+// vroegere aparte kaarten-grid, zodat alle zes vaardigheden compact naast
+// elkaar vergelijkbaar zijn. De verduidelijking staat als kleine regel onder
+// de naam i.p.v. als eigen brede kolom, zodat de tabel ook op een smal
+// mobiel scherm past zonder horizontaal te moeten scrollen.
 function renderSkillsTable(you) {
   const wrap = E('div', 'dbc-skills-table-wrap');
   const table = E('table', 'dbc-skills-table');
   const head = E('tr');
-  ['Vaardigheid', 'Niveau', 'Verduidelijking', 'Voortgang', 'Xp'].forEach((label) => head.append(E('th', '', label)));
+  ['Vaardigheid', 'Niveau', 'Voortgang', 'Xp'].forEach((label) => head.append(E('th', '', label)));
   table.append(head);
   Object.keys(SKILL_LABELS).forEach((key) => {
     const info = SKILL_LABELS[key];
     const skill = you.skills[key];
     const row = E('tr', `dbc-skill-row dbc-skill-${key}`);
-    row.append(E('td', 'dbc-skill-name', `${info.icon} ${info.label}`));
+    const nameCell = E('td', 'dbc-skill-name-cell');
+    nameCell.append(E('div', 'dbc-skill-name', `${info.icon} ${info.label}`));
+    nameCell.append(E('div', 'dbc-skill-help', info.help));
+    row.append(nameCell);
     row.append(E('td', 'dbc-skill-level', `${skill.level}/99`));
-    row.append(E('td', 'dbc-skill-help', info.help));
     const progressCell = E('td', 'dbc-skill-progress-cell');
     const track = E('div', 'dbc-timer-track dbc-skill-track');
     const fill = E('div', 'dbc-timer-fill dbc-skill-fill');

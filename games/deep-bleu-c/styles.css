@@ -377,11 +377,13 @@
   background:rgba(255,250,240,.5);color:#2B211C;
 }
 
-/* Vaardigheden: tabelvorm op de Hero-pagina, boven de ranglijst — vijf
-   kolommen met een eigen, gedempte XP-kleur per discipline. */
+/* Vaardigheden: tabelvorm op de Hero-pagina, boven de ranglijst — vier
+   kolommen met een eigen, gedempte XP-kleur per discipline. De verduidelijking
+   staat als kleine regel onder de naam, zodat de tabel ook op smalle
+   mobiele schermen zonder horizontaal scrollen past. */
 .dbc-skills-table-wrap{overflow-x:auto}
 .dbc-monument-panel .dbc-skills-table{
-  width:100%;min-width:520px;border-collapse:collapse;table-layout:fixed;
+  width:100%;border-collapse:collapse;table-layout:fixed;
   border:1.5px solid #8C5839;border-radius:9px;overflow:hidden;
   background:rgba(255,250,240,.5);box-shadow:0 3px 0 rgba(92,53,36,.24);
 }
@@ -390,17 +392,16 @@
   font-family:'Grenze',serif;font-size:16px;text-align:left;
 }
 .dbc-monument-panel .dbc-skills-table td{padding:10px 12px;border-bottom:1px solid rgba(155,104,71,.38);font-size:15px;color:#2B211C}
-.dbc-monument-panel .dbc-skills-table :is(th,td):nth-child(1){width:19%}
-.dbc-monument-panel .dbc-skills-table :is(th,td):nth-child(2){width:9%}
-.dbc-monument-panel .dbc-skills-table :is(th,td):nth-child(3){width:39%}
-.dbc-monument-panel .dbc-skills-table :is(th,td):nth-child(4){width:20%}
-.dbc-monument-panel .dbc-skills-table :is(th,td):nth-child(5){width:13%}
+.dbc-monument-panel .dbc-skills-table :is(th,td):nth-child(1){width:40%}
+.dbc-monument-panel .dbc-skills-table :is(th,td):nth-child(2){width:14%}
+.dbc-monument-panel .dbc-skills-table :is(th,td):nth-child(3){width:28%}
+.dbc-monument-panel .dbc-skills-table :is(th,td):nth-child(4){width:18%}
 .dbc-monument-panel .dbc-skills-table tr:nth-child(even) td{background:rgba(216,160,108,.16)}
-.dbc-skill-name{font-weight:600;white-space:nowrap}
+.dbc-skill-name{font-weight:600}
 .dbc-skill-level{font-variant-numeric:tabular-nums;white-space:nowrap}
-.dbc-skill-help{font-size:13px;color:#5A4A3C}
-.dbc-skill-progress-cell{min-width:110px}
-.dbc-skill-xp{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px}
+.dbc-skill-help{font-size:12px;color:#5A4A3C;font-weight:400;margin-top:2px}
+.dbc-skill-progress-cell{min-width:72px}
+.dbc-skill-xp{font-variant-numeric:tabular-nums;font-size:13px}
 .dbc-skill-track{height:14px;max-width:none;border:2px solid #70452E;border-radius:999px;background:#CFA982;box-shadow:inset 0 1px 2px rgba(43,33,28,.25)}
 .dbc-skill-track .dbc-skill-fill{background:#70BFCA}
 .dbc-skill-woodcutting .dbc-skill-fill{background:#D27B6D}.dbc-skill-mining .dbc-skill-fill{background:#E79368}
@@ -545,7 +546,9 @@
 .dbc-combat-bar-fill{height:100%;transition:width .3s ease}
 .dbc-combat-bar-you .dbc-combat-bar-fill{background:var(--dbc-blood)}
 .dbc-combat-bar-enemy .dbc-combat-bar-fill{background:var(--dbc-iron)}
-.dbc-combat-log{font-size:12.5px;color:var(--dbc-ink-2);min-height:34px;background:var(--dbc-paper);border:1px solid var(--dbc-rule);border-radius:4px;padding:6px 8px}
+.dbc-combat-log{font-size:12.5px;color:var(--dbc-ink-2);min-height:34px;background:var(--dbc-paper);border:1px solid var(--dbc-rule);border-radius:4px;padding:6px 8px;display:flex;flex-direction:column;gap:3px}
+.dbc-combat-log-line{opacity:.55}
+.dbc-combat-log-line.latest{opacity:1;font-weight:600;color:var(--dbc-ink)}
 .dbc-combat-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .dbc-combat-actions button{min-width:0}
 
