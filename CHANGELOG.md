@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.49.0 — Bankroll
+
+- Nieuwe game Bankroll: een vlot vastgoedspel voor twee tot vier spelers of computertegenstanders. Koop wereldsteden en lijnen, vraag huur en haal als eerste het doelvermogen, of blijf als enige over.
+- Verzamel een kleurgroep om te bouwen, ruil vakken en cash met andere spelers en bied live mee op veilingen.
+- De host kiest het doelvermogen: $4.000, $7.000 of $10.000. Een beurttimer houdt de partij gaande als iemand wegblijft.
+
 ## v1.48.0 — Acht nieuwe bots in Bolt Brawl
 
 - Acht nieuwe bots in Bolt Brawl: Tyran, Donder, Sheriff, Schim, Haai, Wachter, Leeuw en Vlerk, elk met twee eigen speciale wapens.

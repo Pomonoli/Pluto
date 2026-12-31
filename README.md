@@ -2,9 +2,9 @@
 
 Private, self-hosted minigameplatform voor vrienden, met realtime rooms, accounts, leaderboards en een installeerbare PWA.
 
-## Nieuw in versie 1.48.0
+## Nieuw in versie 1.49.0
 
-Acht nieuwe bots in Bolt Brawl: Tyran, Donder, Sheriff, Schim, Haai, Wachter, Leeuw en Vlerk, elk met twee eigen speciale wapens.
+Nieuwe game Bankroll: koop wereldsteden, bouw, ruil en veil met twee tot vier spelers tot je als eerste het doelvermogen haalt.
 
 ## Nieuw in versie 1.0.0
 
@@ -18,6 +18,7 @@ Alle games zijn ondergebracht in zelfstandige modules onder `games/`. Iedere gam
 | Age of Civilization | 2-7 | Ja |
 | Bakkermans Jones | 1 | Niet van toepassing |
 | The Big Blue C | 1-4 | Niet van toepassing |
+| Bankroll | 2-4 | Ja |
 | Blackjack | 1-4 | Ja |
 | Bolt Brawl | 2-4 | Ja |
 | Carcassonne | 2-5 | Ja |
